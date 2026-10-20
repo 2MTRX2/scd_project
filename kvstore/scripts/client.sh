@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-HOST=$(hostname -s)
+HOST=${KV_HOST:-$(hostname -s)}
 ROUTER=${1:-router@$HOST}
 
-exec elixir --sname "kvclient$$" --cookie "${KV_COOKIE:-kvstore}" \
+exec elixir --sname "kvclient$$@$HOST" --cookie "${KV_COOKIE:-kvstore}" \
   -S mix kv.client --router "$ROUTER"

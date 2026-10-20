@@ -124,6 +124,12 @@ The scripts pass the configuration through environment variables (`KV_ROLE`,
 `KV_SERVERS`, `KV_RF`), which `config/runtime.exs` turns into application
 environment.  Read that file once; it is short.
 
+If the nodes start but never find each other (a firewall or a VPN blocking
+your LAN address), run everything on the loopback interface by setting
+`KV_HOST=localhost`, e.g. `KV_HOST=localhost ./scripts/demo.sh 3`.  The
+scripts then name every node `name@localhost`; use `@localhost` in the seed
+lists and in `iex --sname shell@localhost` as well.
+
 ## 2.6 An interactive shell on a running cluster
 
 ```sh

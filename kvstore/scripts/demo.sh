@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 N=${1:-3}
-HOST=$(hostname -s)
+HOST=${KV_HOST:-$(hostname -s)}
 COOKIE=${KV_COOKIE:-kvstore}
 LOGDIR=log
 mkdir -p "$LOGDIR"
@@ -32,14 +32,14 @@ trap cleanup EXIT
 for i in $(seq 1 "$N"); do
   echo "==> starting kv$i@$HOST"
   KV_ROLE=server KV_SERVERS="$SEEDS" \
-    elixir --sname "kv$i" --cookie "$COOKIE" -S mix run --no-halt \
+    elixir --sname "kv$i@$HOST" --cookie "$COOKIE" -S mix run --no-halt \
     >"$LOGDIR/kv$i.log" 2>&1 &
   pids+=($!)
 done
 
 echo "==> starting router@$HOST"
 KV_ROLE=router KV_SERVERS="$SEEDS" \
-  elixir --sname router --cookie "$COOKIE" -S mix run --no-halt \
+  elixir --sname "router@$HOST" --cookie "$COOKIE" -S mix run --no-halt \
   >"$LOGDIR/router.log" 2>&1 &
 pids+=($!)
 
@@ -47,4 +47,4 @@ echo "==> waiting for the cluster to form"
 sleep 5
 
 echo "==> running the functional test"
-elixir --sname "kvclient$$" --cookie "$COOKIE" -S mix kv.client --router "router@$HOST"
+elixir --sname "kvclient$$@$HOST" --cookie "$COOKIE" -S mix kv.client --router "router@$HOST"

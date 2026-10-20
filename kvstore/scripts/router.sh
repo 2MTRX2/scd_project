@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 NAME=${1:-router}
 SEEDS=${2:-}
 
+# A bare name gets @$KV_HOST (default: the short host name) appended.
+case $NAME in *@*) ;; *) NAME="$NAME@${KV_HOST:-$(hostname -s)}" ;; esac
+
 export KV_ROLE=router
 export KV_SERVERS="$SEEDS"
 
