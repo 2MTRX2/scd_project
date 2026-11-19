@@ -39,25 +39,25 @@ defmodule KVStore.Server do
   """
   @spec put(node(), term(), term()) :: :ok | {:error, term()}
   def put(node, key, value) do
-    # TODO (version 1)
-    _ = {node, key, value}
-    {:error, :not_implemented}
+    message = {:put, key, value}
+    result = safe_call(node, message)
+    unwrap(result)
   end
 
   @doc "Reads `key` from `node`."
   @spec get(node(), term()) :: {:ok, term()} | {:error, :not_found | term()}
   def get(node, key) do
-    # TODO (version 1)
-    _ = {node, key}
-    {:error, :not_implemented}
+    message = {:get, key}
+    result = safe_call(node, message)
+    unwrap(result)
   end
 
   @doc "Deletes `key` from `node`."
   @spec delete(node(), term()) :: :ok | {:error, term()}
   def delete(node, key) do
-    # TODO (version 1)
-    _ = {node, key}
-    {:error, :not_implemented}
+    message = {:delete, key}
+    result = safe_call(node, message)
+    unwrap(result)
   end
 
   @doc """
@@ -137,20 +137,26 @@ defmodule KVStore.Server do
   end
 
   @impl true
-  def handle_call({:put, _key, _value}, _from, state) do
-    # TODO (version 1): store the value, reply :ok
-    {:reply, {:error, :not_implemented}, state}
+  def handle_call({:put, key, value}, _from, state) do
+    new_data = Map.put(state.data, key, value)
+    new_state = %{state | data: new_data}
+    {:reply, :ok, new_state}
   end
 
-  def handle_call({:get, _key}, _from, state) do
-    # TODO (version 1): reply {:ok, value} or {:error, :not_found}
-    {:reply, {:error, :not_implemented}, state}
+  def handle_call({:get, key}, _from, state) do
+    case Map.fetch(state.data, key) do
+      {:ok, value} ->
+        {:reply, {:ok, value}, state}
+
+      :error ->
+        {:reply, {:error, :not_found}, state}
+    end
   end
 
-  def handle_call({:delete, _key}, _from, state) do
-    # TODO (version 1): remove the key, reply :ok
-    # Deleting a key that is not there is :ok, not an error.
-    {:reply, {:error, :not_implemented}, state}
+  def handle_call({:delete, key}, _from, state) do
+    new_data = Map.delete(state.data, key)
+    new_state = %{state | data: new_data}
+    {:reply, :ok, new_state}
   end
 
   def handle_call({:merge, _entries}, _from, state) do
