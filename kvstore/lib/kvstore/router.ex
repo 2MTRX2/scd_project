@@ -10,9 +10,6 @@ defmodule KVStore.Router do
 
   ## TODO
 
-  * **version 1** -- `put/2`, `get/1`, `delete/1` and `keys/0`.  With
-    `replication_factor: 1` there is a single copy of each key, so every
-    request goes to exactly one server: the primary.
   * **version 2** -- the same four functions, now that `replicas/1` returns
     three nodes instead of one.  Where does a write go?  Where does a read go
     when a replica is down?
@@ -25,25 +22,38 @@ defmodule KVStore.Router do
 
   @doc "Stores `value` under `key`."
   @spec put(key(), value()) :: :ok | {:error, term()}
-  def put(_key, _value) do
-    # TODO (version 1): send the value to the node responsible for the key.
+  def put(key, value) do
+    # v1: send the value to the node responsible for the key.
+    case replicas(key) do # replicas(key) = preference list of key (list of servers starting with most probable to contain it)
+      [] -> {:error, :no_servers} # no server contains key
+      [primary | _] -> Server.put(primary, key, value) # put key,value in server that should contain it (in v2: put in N servers)
+    end
+    # end v1
     # TODO (version 2): send it to all N replicas.
-    {:error, :not_implemented}
   end
 
   @doc "Reads `key`."
   @spec get(key()) :: {:ok, value()} | {:error, :not_found | term()}
-  def get(_key) do
-    # TODO (version 1): read from the node responsible for the key.
+  def get(key) do
+    # v1: read from the node responsible for the key.
+    case replicas(key) do # replicas(key) = preference list of key
+      [] -> {:error, :no_servers} # no server contains key
+      [primary | _] -> Server.get(primary, key) # get key's value from first server that contains it
+    end
+    # end v1
     # TODO (version 2): if that node does not answer, try the next replica.
-    {:error, :not_implemented}
   end
 
   @doc "Removes `key`.  Succeeds whether or not the key existed."
   @spec delete(key()) :: :ok | {:error, term()}
-  def delete(_key) do
-    # TODO (version 1), then version 2 like put/2.
-    {:error, :not_implemented}
+  def delete(key) do
+    # v1: remove key from server.
+    case replicas(key) do # replicas(key) = preference list of key
+      [] -> {:error, :no_servers} # no server contains key
+      [primary | _] -> Server.delete(primary, key) # delete key in server that contains it
+    end
+    # end v1
+    # TODO v2: delete key in all N servers that contain it (like put/2.)
   end
 
   @doc """
@@ -56,8 +66,25 @@ defmodule KVStore.Router do
   """
   @spec keys() :: {:ok, [key()]} | {:error, term()}
   def keys do
-    # TODO (version 1)
-    {:error, :not_implemented}
+    # v1: collect every key currently stored in the cluster, each one once, sorted.
+    case Membership.servers() do
+      [] -> # if no servers were found, there is an error and also no keys to be found
+        {:error, :no_servers}
+
+      servers -> # every key is read out of every server and put in a flat list, dublicates are removed, list is sorted
+        keys =
+          servers
+          |> :erpc.multicall(Server, :local_keys, [], KVStore.request_timeout()) # put keys in list for every server parallel
+          |> Enum.flat_map(fn # flatten list
+            {:ok, keys} when is_list(keys) -> keys
+            _ -> []
+          end)
+          |> Enum.uniq() # remove dublicates (because each key is stored on multiple servers after v2)
+          |> Enum.sort() # sort list
+
+        {:ok, keys} # return tuple of :ok and list of all the keys
+    end
+    # end v1
   end
 
   @doc "The nodes that should hold `key`, most preferred first."
