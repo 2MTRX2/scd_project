@@ -1,0 +1,13 @@
+[0mWaiting for lock on the build directory (held by process 3044)
+[0mWaiting for lock on the build directory (held by process 20196)
+[0mWaiting for lock on the build directory (held by process 3172)
+
+11:42:08.074 [info] starting kvstore node kv2@NB-JANIS with role server
+
+11:42:08.095 [info] storage server ready on kv2@NB-JANIS
+
+11:42:08.125 [info] membership started on kv2@NB-JANIS (server), seeds [:"kv1@NB-JANIS", :"kv3@NB-JANIS"], waiting for [:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"router@NB-JANIS"]
+
+11:42:08.125 [info] node ready; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS"]
+
+11:42:08.127 [info] membership changed [] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS"], rebalancing

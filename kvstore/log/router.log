@@ -1,0 +1,9 @@
+[0mWaiting for lock on the build directory (held by process 20196)
+
+11:42:07.949 [info] starting kvstore node router@NB-JANIS with role router
+
+11:42:08.101 [info] membership started on router@NB-JANIS (router), seeds [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS"], waiting for [:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
+
+11:42:08.103 [info] node ready; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
+
+11:42:08.110 [info] kv2@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS"]
