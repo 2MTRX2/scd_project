@@ -1,32 +1,29 @@
+[0mWaiting for lock on the build directory (held by process 24472)
 
-11:38:03.554 [info] starting kvstore node kv5@NB-JANIS with role server
+10:38:53.608 [info] starting kvstore node kv5@NB-JANIS with role server
 
-11:38:03.575 [info] storage server ready on kv5@NB-JANIS
+10:38:53.624 [info] storage server ready on kv5@NB-JANIS
 
-11:38:03.745 [info] membership started on kv5@NB-JANIS (server), seeds [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS"], waiting for [:"kv4@NB-JANIS"]
+10:38:53.719 [info] membership started on kv5@NB-JANIS (server), seeds [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS"], waiting for [:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"router@NB-JANIS"]
 
-11:38:03.804 [info] node ready; servers=[:"kv4@NB-JANIS", :"kv5@NB-JANIS"]
+10:38:53.721 [info] node ready; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
 
-11:38:03.804 [info] membership changed [] -> [:"kv4@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
+10:38:53.721 [info] membership changed [] -> [:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
 
-11:38:03.984 [info] kv3@NB-JANIS joined; servers=[:"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"]
+10:38:53.786 [info] kv2@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
 
-11:38:03.984 [info] membership changed [:"kv4@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
+10:38:53.786 [info] membership changed [:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
 
-11:38:04.074 [info] kv2@NB-JANIS joined; servers=[:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"]
+10:38:53.823 [info] kv4@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"]
 
-11:38:04.074 [info] membership changed [:"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
+10:38:53.823 [info] membership changed [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
 
-11:38:04.311 [info] kv1@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"]
+10:39:01.863 [warning] 'global' at node :"kv5@NB-JANIS" requested disconnect from node :"kvclient1530@NB-JANIS" in order to prevent overlapping partitions
 
-11:38:04.311 [info] membership changed [:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
+10:39:02.028 [info] kv4@NB-JANIS went down; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
 
-11:38:10.831 [warning] 'global' at node :"kv5@NB-JANIS" requested disconnect from node :"kvclient1082@NB-JANIS" in order to prevent overlapping partitions
+10:39:02.028 [info] membership changed [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
 
-11:38:11.069 [info] kv4@NB-JANIS went down; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+10:39:02.101 [info] kv1@NB-JANIS went down; servers=[:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
 
-11:38:11.070 [info] membership changed [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
-
-11:38:11.083 [warning] 'global' at node :"kv5@NB-JANIS" requested disconnect from node :"kv2@NB-JANIS" in order to prevent overlapping partitions
-
-11:38:11.089 [info] kv2@NB-JANIS went down; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+10:39:02.101 [info] membership changed [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing

@@ -26,10 +26,26 @@ defmodule KVStore.Router do
     # v1: send the value to the node responsible for the key.
     case replicas(key) do # replicas(key) = preference list of key (list of servers starting with most probable to contain it)
       [] -> {:error, :no_servers} # no server contains key
-      [primary | _] -> Server.put(primary, key, value) # put key,value in server that should contain it (in v2: put in N servers)
+      # v2: send it to all N replicas.
+      nodes ->
+        # take all the addresses of replicas and send them a message simultaneously to store the key and the value
+        # request a timeout via the timeout function until each node has answered or the timer has expired
+        # during the timeout, do nothing
+        nodes
+        |> Task.async_stream(
+          fn node -> Server.put(node, key, value) end,
+          timeout: KVStore.request_timeout() * 2,
+          on_timeout: :kill_task
+        )
+        # iterating through each incoming element and check if at least one put-operation was successful
+        # assuming a negative start with {:error, :unavailable}
+        # once an :ok is recognised, the acc variable preserves the :ok state
+        |> Enum.reduce({:error, :unavailable}, fn
+          {:ok, :ok}, _acc -> :ok
+          {:ok, {:error, _reason}}, acc -> acc
+          {:exit, _reason}, acc -> acc
+        end)
     end
-    # end v1
-    # TODO (version 2): send it to all N replicas.
   end
 
   @doc "Reads `key`."
@@ -38,11 +54,32 @@ defmodule KVStore.Router do
     # v1: read from the node responsible for the key.
     case replicas(key) do # replicas(key) = preference list of key
       [] -> {:error, :no_servers} # no server contains key
-      [primary | _] -> Server.get(primary, key) # get key's value from first server that contains it
+      # v2: if that node does not answer, try the next replica.
+      # call the private function to check if the key exists in one of the N nodes in order of the replicas list
+      nodes -> try_get(nodes, key, :unavailable)
     end
-    # end v1
-    # TODO (version 2): if that node does not answer, try the next replica.
   end
+
+  # if every node of the N replicas list was checked, return the last recorded error (:not_found if at least one server responded, :unavailable if all were unreachable)
+  defp try_get([], _key, last_error), do: {:error, last_error}
+
+  # ask one node after another of the N replicas list, if it can deliver the value to the corresponding key
+  # if the request was successful, we get {:ok, value}
+  # if the server has an error, we try to find the key at the next server
+  # catch the :exit case (server not reachable) so that the router continues to work
+  # (if a server, who is alive, doesn't contain the key, remember :not_found as last_error and still check the remaining replicas)
+  defp try_get([node | rest], key, last_error) do
+    try do
+      case Server.get(node, key) do
+        {:ok, value} -> {:ok, value}
+        {:error, :not_found} -> try_get(rest, key, :not_found)
+        {:error, _reason} -> try_get(rest, key, last_error)
+      end
+    catch
+      :exit, _reason -> try_get(rest, key, last_error)
+    end
+  end
+
 
   @doc "Removes `key`.  Succeeds whether or not the key existed."
   @spec delete(key()) :: :ok | {:error, term()}
@@ -50,10 +87,26 @@ defmodule KVStore.Router do
     # v1: remove key from server.
     case replicas(key) do # replicas(key) = preference list of key
       [] -> {:error, :no_servers} # no server contains key
-      [primary | _] -> Server.delete(primary, key) # delete key in server that contains it
+      # v2: delete key in all N servers that contain it (like put/2.)
+      nodes ->
+        # take all the addresses of replicas and send them a message simultaneously to delete the key and the value
+        # request a timeout via the timeout function until each node has answered or the timer has expired
+        # during the timeout, do nothing
+        nodes
+        |> Task.async_stream(
+          fn node -> Server.delete(node, key) end,
+          timeout: KVStore.request_timeout() * 2,
+          on_timeout: :kill_task
+        )
+        # iterating through each incoming element and check if at least one delete-operation was successful
+        # assuming a negative start with {:error, :unavailable}
+        # once an :ok is recognised, the acc variable preserves the :ok state
+        |> Enum.reduce({:error, :unavailable}, fn
+          {:ok, :ok}, _acc -> :ok
+          {:ok, {:error, _reason}}, acc -> acc
+          {:exit, _reason}, acc -> acc
+        end)
     end
-    # end v1
-    # TODO v2: delete key in all N servers that contain it (like put/2.)
   end
 
   @doc """
@@ -84,7 +137,6 @@ defmodule KVStore.Router do
 
         {:ok, keys} # return tuple of :ok and list of all the keys
     end
-    # end v1
   end
 
   @doc "The nodes that should hold `key`, most preferred first."

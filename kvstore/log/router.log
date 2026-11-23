@@ -1,9 +1,23 @@
-[0mWaiting for lock on the build directory (held by process 20196)
+[0mWaiting for lock on the build directory (held by process 11376)
 
-11:42:07.949 [info] starting kvstore node router@NB-JANIS with role router
+10:38:53.518 [info] starting kvstore node router@NB-JANIS with role router
 
-11:42:08.101 [info] membership started on router@NB-JANIS (router), seeds [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS"], waiting for [:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
+10:38:53.626 [info] membership started on router@NB-JANIS (router), seeds [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], waiting for [:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
 
-11:42:08.103 [info] node ready; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
+10:38:53.626 [info] node ready; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
 
-11:42:08.110 [info] kv2@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS"]
+10:38:53.703 [info] kv5@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+
+10:38:53.786 [info] kv2@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+
+10:38:53.823 [info] kv4@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"]
+
+10:39:02.032 [info] kv4@NB-JANIS went down; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+
+10:39:02.101 [info] kv1@NB-JANIS went down; servers=[:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+
+10:39:02.101 [warning] 'global' at node :"router@NB-JANIS" requested disconnect from node :"kv1@NB-JANIS" in order to prevent overlapping partitions
+
+10:39:02.116 [info] kv5@NB-JANIS went down; servers=[:"kv2@NB-JANIS", :"kv3@NB-JANIS"]
+
+10:39:02.118 [info] kv3@NB-JANIS went down; servers=[:"kv2@NB-JANIS"]
