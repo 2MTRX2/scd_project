@@ -9,23 +9,23 @@
 alias KVStore.Router
 
 # store new keys via the router
-IO.puts("Test: Store keys")
+IO.puts("- Test: Store keys")
 IO.inspect(Router.put("user:1", "User 1"), label: "put user:1")
 IO.inspect(Router.put("user:2", "User 2"), label: "put user:2")
 
 # read the stored keys via the router
-IO.puts("\nTest: Read keys")
+IO.puts("\n- Test: Read keys")
 IO.inspect(Router.get("user:1"), label: "get user:1")
 IO.inspect(Router.get("user:2"), label: "get user:2")
 IO.inspect(Router.get("unknown"), label: "get unknown (should produce :not_found)")
 
 # list all keys via the router
-IO.puts("\nTest: List all keys (router.keys())")
+IO.puts("\n- Test: List all keys (router.keys())")
 IO.inspect(Router.keys(), label: "keys")
 
-# delete all keys via the router
-IO.puts("\nTest: Delete all keys and list them again to check")
+# delete a key via the router
+IO.puts("\n- Test: Delete key user:1")
 IO.inspect(Router.delete("user:1"), label: "delete user:1")
 IO.inspect(Router.get("user:1"), label: "get user:1 after delete")
-IO.inspect(Router.keys(), label: "keys nach delete")
+IO.inspect(Router.keys(), label: "keys after delete user:1")
 # end v1
