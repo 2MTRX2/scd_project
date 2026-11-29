@@ -69,16 +69,16 @@ defmodule KVStore.Server do
   @spec merge(node(), [{term(), term()}]) :: :ok | {:error, term()}
   def merge(node, entries) do
     # TODO (version 3)
-    _ = {node, entries}
-    {:error, :not_implemented}
+    result = safe_call(node, {:merge, entries})
+    unwrap(result)
   end
 
   @doc "Makes `node` forget `keys` -- it is no longer one of their replicas."
   @spec drop(node(), [term()]) :: :ok | {:error, term()}
   def drop(node, keys) do
     # TODO (version 3)
-    _ = {node, keys}
-    {:error, :not_implemented}
+    result = safe_call(node, {:drop, keys})
+    unwrap(result)
   end
 
   # ------------------------------------------------------------------
@@ -161,12 +161,16 @@ defmodule KVStore.Server do
 
   def handle_call({:merge, _entries}, _from, state) do
     # TODO (version 3): add every entry to the local data
-    {:reply, {:error, :not_implemented}, state}
+    new_data = Map.merge(state.data, Map.new(entries))
+    new_state = %{state | data: new_data}
+    {:reply, :ok, %{state | data: new_state}}
   end
 
   def handle_call({:drop, _keys}, _from, state) do
     # TODO (version 3): remove every key from the local data
-    {:reply, {:error, :not_implemented}, state}
+    new_data = Map.drop(state.data, keys)
+    new_state = %{state | data: new_data}
+    {:reply, :ok, %{state | data: new_state}}
   end
 
   def handle_call(:local_keys, _from, state), do: {:reply, Map.keys(state.data), state}
