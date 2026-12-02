@@ -159,18 +159,18 @@ defmodule KVStore.Server do
     {:reply, :ok, new_state}
   end
 
-  def handle_call({:merge, _entries}, _from, state) do
+  def handle_call({:merge, entries}, _from, state) do
     # TODO (version 3): add every entry to the local data
     new_data = Map.merge(state.data, Map.new(entries))
     new_state = %{state | data: new_data}
-    {:reply, :ok, %{state | data: new_state}}
+    {:reply, :ok, new_state}
   end
 
-  def handle_call({:drop, _keys}, _from, state) do
+  def handle_call({:drop, keys}, _from, state) do
     # TODO (version 3): remove every key from the local data
     new_data = Map.drop(state.data, keys)
     new_state = %{state | data: new_data}
-    {:reply, :ok, %{state | data: new_state}}
+    {:reply, :ok, new_state}
   end
 
   def handle_call(:local_keys, _from, state), do: {:reply, Map.keys(state.data), state}
