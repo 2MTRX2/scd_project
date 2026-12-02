@@ -19,7 +19,7 @@ defmodule KVStore.Server do
   use GenServer
   require Logger
 
-  alias KVStore.{Membership, Rebalance}
+  alias KVStore.{HashRing, Membership, Rebalance}
 
   @name __MODULE__
 
@@ -120,8 +120,21 @@ defmodule KVStore.Server do
   """
   @spec handoff_all([node()]) :: :ok
   def handoff_all(remaining) do
-    # TODO (version 3)
-    _ = remaining
+    local_entries()
+    |> Enum.flat_map(fn {key, _value} = entry ->
+      for target <- HashRing.preference_list(key, remaining, KVStore.rf()), do: {target, entry}
+    end)
+    |> Enum.group_by(fn {target, _entry} -> target end, fn {_target, entry} -> entry end)
+    |> Enum.each(fn {target, batch} ->
+      case merge(target, batch) do
+        :ok ->
+          :ok
+
+        {:error, _reason} ->
+          Logger.warning("handoff of #{length(batch)} entries to #{target} failed")
+      end
+    end)
+
     :ok
   end
 
@@ -160,14 +173,12 @@ defmodule KVStore.Server do
   end
 
   def handle_call({:merge, entries}, _from, state) do
-    # TODO (version 3): add every entry to the local data
     new_data = Map.merge(state.data, Map.new(entries))
     new_state = %{state | data: new_data}
     {:reply, :ok, new_state}
   end
 
   def handle_call({:drop, keys}, _from, state) do
-    # TODO (version 3): remove every key from the local data
     new_data = Map.drop(state.data, keys)
     new_state = %{state | data: new_data}
     {:reply, :ok, new_state}
