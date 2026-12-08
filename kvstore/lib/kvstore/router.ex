@@ -34,7 +34,7 @@ defmodule KVStore.Router do
         nodes
         |> Task.async_stream(
           fn node -> Server.put(node, key, value) end,
-          timeout: KVStore.request_timeout() * 2,
+          timeout: KVStore.request_timeout() + 1000, # Add a small buffer to the timeout
           on_timeout: :kill_task
         )
         # iterating through each incoming element and check if at least one put-operation was successful
@@ -95,7 +95,7 @@ defmodule KVStore.Router do
         nodes
         |> Task.async_stream(
           fn node -> Server.delete(node, key) end,
-          timeout: KVStore.request_timeout() * 2,
+          timeout: KVStore.request_timeout() + 1000, # Add a small buffer to the timeout
           on_timeout: :kill_task
         )
         # iterating through each incoming element and check if at least one delete-operation was successful

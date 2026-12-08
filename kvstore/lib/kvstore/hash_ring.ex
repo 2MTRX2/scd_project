@@ -39,7 +39,7 @@ defmodule KVStore.HashRing do
     # TODO: implement me.  Giving every node the same score is what makes the
     # placeholder below put every key on the same node.
 
-    # Calaculates the score of a key and node by
+    # Calculates the score of a key and node by
     # converting them into a binary representation and hashing the pair (sha-256)
     # and extracting the first 8 bytes as an unsigned integer.
     <<weight::unsigned-integer-size(64), _rest::binary>> =

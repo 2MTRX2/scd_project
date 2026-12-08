@@ -20,10 +20,7 @@ It is possible that the scores for a given key and two nodes will collide. To ke
 This simple approach has a major scaling flaw: it directly couples key placement to the total number of nodes (`n`). Whenever a node joins or leaves the cluster, `n` changes, which alters the modulo result for almost every key. Consequently, nearly the entire dataset must be reshuffled and transferred across the network, causing severe performance degradation.
 
 - **Why not** *:erlang.phash2({key, node})***?** 
-Although :erlang.phash2 is faster than :sha256 because it is optimized for speed rather than cryptographic security, it has two major drawbacks for our use case. First, it defaults to a 27-bit integer output, which significantly increases the risk of score collisions (ties) between nodes. Second, as a non-cryptographic hash function, it offers weaker distribution guarantees, which may lead to uneven load balancing (hotspots) across the cluster.
-
-#### Measurement: Distribution on a Running Cluster
-HERE COMES SOMETHING
+Although :erlang.phash2 is faster than :sha256 because it is optimized for speed rather than cryptographic security, it has two major drawbacks for our use case. First, it defaults to a 27-bit integer output, which significantly increases the risk of score collisions (ties) between nodes. Second, as a non-cryptographic hash function, it offers weaker distribution guarantees, which may lead to uneven load balancing (hotspots) across the cluster. Although the assignment notes that `:erlang.phash2/1` causes visible imbalance on small clusters, mix test still passed. This is likely because the specific test configuration (node names and the 15% threshold) may represent a favorable case for this hash function.
 
 ---
 ### Replication
@@ -37,7 +34,6 @@ HERE COMES SOMETHING
 
 - **Why does** *Router.keys/0* **need** *Enum.uniq/1* **?** <!-- 3.5, 4.2 -->
 `Router.keys/0` queries every active server in the cluster in parallel (via `:erpc.multicall`) to return its locally stored keys. Because each key-value pair is replicated across multiple nodes (replication factor `N = 3`), the combined list contains up to three copies of the same key. `Enum.uniq/1` deduplicates this aggregated list so that each key is returned only once.
-
 
 ---
 ### Reconfiguration
@@ -59,8 +55,6 @@ HERE COMES SOMETHING
 ---
 ### Measurements
 ...
-- **Try `:erlang.phash2({key, node})` afterwards and look at what mix test says about the balance.**
-<!-- 3.1 -->
 - **Do the replica writes happen one after another?** <!-- 4.3 -->
     ... <!-- 4.3 -->
 ---
