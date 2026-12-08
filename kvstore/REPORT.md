@@ -74,7 +74,8 @@ Although :erlang.phash2 is faster than :sha256 because it is optimized for speed
 ---
 ...
 
-- **What did we use AI assistants for?**
-    ...
 
 ---
+
+- **What did we use AI assistants for?**
+    ...
