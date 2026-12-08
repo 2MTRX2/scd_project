@@ -62,12 +62,9 @@ defmodule KVStore.Test.Cluster do
     router_name = :"#{prefix}_router@127.0.0.1"
 
     server_peers =
-      server_names
-      |> Task.async_stream(
-        fn name -> {name, start_peer(name, :server, server_names, rf)} end,
-        timeout: 15_000
-      )
-      |> Map.new(fn {:ok, pair} -> pair end)
+      Map.new(server_names, fn name ->
+        {name, start_peer(name, :server, server_names, rf)}
+      end)
 
     router_pid = start_peer(router_name, :router, server_names, rf)
 

@@ -34,21 +34,86 @@ defmodule KVStore.Rebalance do
     send one message per node.  One message per key works for the few hundred
     keys of a demo and falls over at a million.
 
-  ## TODO
-
-  Implement `run/2`.
   """
 
   alias KVStore.{HashRing, Server}
+  require Logger
 
   @doc "Runs one rebalancing pass.  `old` and `new` are sorted node lists."
   @spec run([node()], [node()]) :: :ok
   def run(old, new) do
-    # TODO (version 3)
-    #
-    # Start from `Server.local_entries()`, work out the three lists above for
-    # each entry, and end with `Server.merge/2` and `Server.drop/2` calls.
-    _ = {old, new, HashRing, Server}
+    entries = Server.local_entries()
+    n = KVStore.rf()
+    me = node()
+
+    owned =
+      entries
+      |> Enum.map(fn {key, _value} = entry ->
+        old_pref = HashRing.preference_list(key, old, n)
+        new_pref = HashRing.preference_list(key, new, n)
+        {entry, old_pref, new_pref}
+      end)
+      |> Enum.filter(fn {_entry, old_pref, _new_pref} ->
+        owner(old_pref, new) == me
+      end)
+
+    copies =
+      Enum.flat_map(owned, fn {entry, old_pref, new_pref} ->
+        for target <- new_pref -- old_pref, do: {target, entry}
+      end)
+
+    drops =
+      Enum.flat_map(owned, fn {{key, _value}, old_pref, new_pref} ->
+        for target <- old_pref -- new_pref, target in new, do: {target, key}
+      end)
+
+    copies_by_node =
+      Enum.group_by(
+        copies,
+        fn {target, _entry} -> target end,
+        fn {_target, entry} -> entry end
+      )
+
+    drops_by_node =
+      Enum.group_by(
+        drops,
+        fn {target, _key} -> target end,
+        fn {_target, key} -> key end
+      )
+
+    Enum.each(copies_by_node, fn {target, batch} ->
+      case Server.merge(target, batch) do
+        :ok ->
+          :ok
+
+        {:error, reason} ->
+          Logger.warning(
+            "rebalance: merge of #{length(batch)} entries to #{target} failed: #{inspect(reason)}"
+          )
+      end
+    end)
+
+    Enum.each(drops_by_node, fn {target, keys} ->
+      case Server.drop(target, keys) do
+        :ok ->
+          :ok
+
+        {:error, reason} ->
+          Logger.warning(
+            "rebalance: drop of #{length(keys)} keys on #{target} failed: #{inspect(reason)}"
+          )
+      end
+    end)
+
+    Logger.info(
+      "rebalance: #{length(copies)} entries copied to #{map_size(copies_by_node)} nodes, " <>
+        "#{length(drops)} keys dropped on #{map_size(drops_by_node)} nodes"
+    )
+
     :ok
+  end
+
+  defp owner(old_pref, new) do
+    Enum.find(old_pref, fn node -> node in new end)
   end
 end
