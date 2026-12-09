@@ -1,23 +1,23 @@
-[0mWaiting for lock on the build directory (held by process 11376)
+[0mWaiting for lock on the build directory (held by process 14908)
 
-10:38:53.518 [info] starting kvstore node router@NB-JANIS with role router
+09:56:38.872 [info] starting kvstore node router@HP-EliteBook with role router
 
-10:38:53.626 [info] membership started on router@NB-JANIS (router), seeds [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], waiting for [:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
+09:56:39.173 [info] membership started on router@HP-EliteBook (router), seeds [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], waiting for [:"kv4@HP-EliteBook"]
 
-10:38:53.626 [info] node ready; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
+09:56:39.173 [info] node ready; servers=[:"kv4@HP-EliteBook"]
 
-10:38:53.703 [info] kv5@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+09:56:39.436 [info] kv2@HP-EliteBook joined; servers=[:"kv2@HP-EliteBook", :"kv4@HP-EliteBook"]
 
-10:38:53.786 [info] kv2@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+09:56:39.867 [info] kv1@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook"]
 
-10:38:53.823 [info] kv4@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"]
+09:56:40.271 [info] kv5@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-10:39:02.032 [info] kv4@NB-JANIS went down; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+09:56:40.657 [info] kv3@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-10:39:02.101 [info] kv1@NB-JANIS went down; servers=[:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
+09:56:47.848 [info] kv2@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-10:39:02.101 [warning] 'global' at node :"router@NB-JANIS" requested disconnect from node :"kv1@NB-JANIS" in order to prevent overlapping partitions
+09:56:47.882 [info] kv3@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-10:39:02.116 [info] kv5@NB-JANIS went down; servers=[:"kv2@NB-JANIS", :"kv3@NB-JANIS"]
+09:56:47.935 [info] kv1@HP-EliteBook went down; servers=[:"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-10:39:02.118 [info] kv3@NB-JANIS went down; servers=[:"kv2@NB-JANIS"]
+09:56:47.956 [info] kv5@HP-EliteBook went down; servers=[:"kv4@HP-EliteBook"]

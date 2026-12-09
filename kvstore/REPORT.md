@@ -1,4 +1,4 @@
-# Project ExKV: Distributed Key-Value Store
+# Report on Project ExKV: Distributed Key-Value Store
 
 | | |
 |---|---|
@@ -10,6 +10,8 @@
 
 ### Overview of what we did
 ---
+We built a key-value store in Elixir. The aim of our code is to be able to generate distributed nodes and to store data in the shape of key-value pairs on these nodes. Clients interact with the store via a router that queries the list of nodes and calculates the preference list so that the data can be found via the keys. The code works dynamically. The number of nodes can change: new nodes can join, old nodes can leave or even crash. Data can be added, modified or deleted. The data is stored securely: this means that every key-value pair is stored on N different nodes. Hence, if a node crashes, the data is not lost because it still exists on N-1 different nodes. If new nodes are added or existing ones leave or crash, the data is redistributed between the nodes, called rebalancing. This process assures that there are again N copies of each key-value pair and that each node contains a similar amount of data.
+In the following, we discuss more in detail the decisions we had to make such as how to redistribute the data while moving as little data as possible.
 
 ### Placement
 ---
@@ -22,10 +24,6 @@ This simple approach has a major scaling flaw: it directly couples key placement
 
 - **Why not** *:erlang.phash2({key, node})***?** 
 Although :erlang.phash2 is faster than :sha256 because it is optimized for speed rather than cryptographic security, it has two major drawbacks for our use case. First, it defaults to a 27-bit integer output, which significantly increases the risk of score collisions (ties) between nodes. Second, as a non-cryptographic hash function, it offers weaker distribution guarantees, which may lead to uneven load balancing (hotspots) across the cluster. Although the assignment notes that `:erlang.phash2/1` causes visible imbalance on small clusters, mix test still passed. This is likely because the specific test configuration (node names and the 15% threshold) may represent a favorable case for this hash function.
-
-#### Key Distribution of a Running Cluster
----
-HERE COME SOME MEASUREMENTS
 
 
 ### Replication
@@ -83,18 +81,80 @@ In the case of a graceful departure, the leaving node proactively copies all of 
 
 ### Measurements
 ---
-...
-- **Do the replica writes happen one after another?** <!-- 4.3 -->
-    ... <!-- 4.3 -->
+#### Measuring put and get latency
+We created a test function to measure the put and get latency on a cluster. We performed each operation 1000 times and then took the average time per call.
 
--  put and get latency on your cluster, and where the time goes.
--  Show the key distribution you measure on a running cluster. <!-- Für Abschnitt Placement -->
+Put came out to an average of 1723.652 microseconds per call.
+
+Get came out to an average of 885.896 microseconds per call.
+
+Repeated tests resulted in similar measurements. Thus, we can conclude that the put operation takes about twice as much time as get. This is the case because put must put the data in N (in our case 3) nodes. Get only has to successfully read out 1 node. Put is performed on the N nodes parallel, therefore, the latency for the nodes is not added. But in the end, the latency is the one of the slowest node. For get, it is the amount of time for the first node. Regarding nodes A,B,C, one could simplify the situation into: latency(put) = max_latency(A,B,C) $\ge$ latency(A) = latency(get). This inequality tells us that put on average takes longer than get.
+
+We measured the latency with the following code (analougesly for get, the table is cut for the report):
+````
+iex(test_shell@HP-EliteBook)15> r = :"router@HP-EliteBook"
+	:"router@HP-EliteBook"
+	iex(test_shell@HP-EliteBook)23> put_times =
+        for i <- 1..1000 do
+		    {time_us, :ok} = :timer.tc(fn -> KVStore.Client.put(r, "bench_#{i}", "val_#{i}") end)
+		    time_us
+	    end
+	[4812, 2969, 2150, ...]
+	iex(test_shell@HP-EliteBook)24> avg_put = Enum.sum(put_times) / 1000
+	1723.652
+````
+
+
+#### Measuring key distribution on a running cluster:
+We created a cluster with 4 nodes and put 100 keys on them. Then we removed and added nodes and calculated the distributions between the steps via the counts function implemented as in 5.8.
+
+4 nodes:
+
+    %{
+    "kv1@HP-EliteBook": 85,
+    "kv2@HP-EliteBook": 74,
+    "kv3@HP-EliteBook": 77,
+    "kv4@HP-EliteBook": 64
+    }
+
+Crash 1 node -> 3 nodes:
+
+    %{
+    "kv2@HP-EliteBook": 100,
+    "kv3@HP-EliteBook": 100,
+    "kv4@HP-EliteBook": 100
+    }
+
+Add 2 nodes -> 5 nodes:
+
+    %{
+    "kv1@HP-EliteBook": 68,
+    "kv2@HP-EliteBook": 58,
+    "kv3@HP-EliteBook": 65,
+    "kv4@HP-EliteBook": 47,
+    "kv5@HP-EliteBook": 62
+    }
+    
+Our measurements show that the rebalancing works: all the keys add up to 300 which means that the 100 keys are correctly stored 3 times. Ideally, each node should contain 100*3/M keys, where 100 stands for the number of keys, 3 for the number of replications per key and M for the number of nodes. In the three cases, each node stores a similar amount of key-value pairs as the others and the values are relatively close to the ideal value (4 -> 75, 3 -> 100, 5 -> 60).
+
+This is only a selection of our measurements - we checked it also for repeatedly adding, purposely removing and crashing nodes and we also always checked how many different keys there were in total and every measurement showed the expected results.
+
+
 
 ### Known limitations
 ---
-...
+- The distribution of the key-value pairs only considers the number of pairs, but not their size.
+- Our code stores each key-value pair on N nodes. If all N nodes crash simultanously, the data is lost.
+- There is not automatical implementation that adds new nodes if few are left. Hence, it is possible that there are less than N nodes which means that our security standard of N copies is not met anymore.
+- While the code is created to survive the crash of a node (copy of data is still available), there is no backup solution if the router crashes. In this case, a client cut not access the nodes anymore. But the data could be accessed again if a new router is started (we tested it).
+- ...
 
-- **What did we use AI assistants for?**
-    ...
+---
+**What did we use AI assistants for?**
+- To correctly use :timer.tc() for measuring the put and get latency.
+- To receive indications when we did not know how to further code.
+- To collect information on how one properly operates on VSC (to open multiple bash terminals in order to perform manual tests).
+- To help spot errors in our code.
+- ...
 
 ---

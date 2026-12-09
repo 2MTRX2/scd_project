@@ -8,8 +8,6 @@ defmodule KVStore.Router do
     2. asks `KVStore.HashRing` which of them should hold the key,
     3. forwards the request to those nodes and combines the answers.
 
-  ## TODO
-
   * **version 2** -- the same four functions, now that `replicas/1` returns
     three nodes instead of one.  Where does a write go?  Where does a read go
     when a replica is down?

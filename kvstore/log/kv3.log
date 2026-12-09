@@ -1,32 +1,17 @@
+[0mWaiting for lock on the build directory (held by process 14908)
+[0mWaiting for lock on the build directory (held by process 26780)
+[0mWaiting for lock on the build directory (held by process 11444)
+[0mWaiting for lock on the build directory (held by process 12460)
+[0mWaiting for lock on the build directory (held by process 3216)
 
-10:38:53.303 [info] starting kvstore node kv3@NB-JANIS with role server
+09:56:40.611 [info] starting kvstore node kv3@HP-EliteBook with role server
 
-10:38:53.320 [info] storage server ready on kv3@NB-JANIS
+09:56:40.643 [info] storage server ready on kv3@HP-EliteBook
 
-10:38:53.468 [info] membership started on kv3@NB-JANIS (server), seeds [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], waiting for [:"kv1@NB-JANIS"]
+09:56:40.702 [info] membership started on kv3@HP-EliteBook (server), seeds [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], waiting for [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook", :"router@HP-EliteBook"]
 
-10:38:53.515 [info] node ready; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS"]
+09:56:40.710 [info] node ready; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-10:38:53.515 [info] membership changed [] -> [:"kv1@NB-JANIS", :"kv3@NB-JANIS"], rebalancing
+09:56:40.710 [info] membership changed [] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
 
-10:38:53.701 [info] kv5@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
-
-10:38:53.703 [info] membership changed [:"kv1@NB-JANIS", :"kv3@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
-
-10:38:53.786 [info] kv2@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
-
-10:38:53.786 [info] membership changed [:"kv1@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
-
-10:38:53.823 [info] kv4@NB-JANIS joined; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"]
-
-10:38:53.823 [info] membership changed [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
-
-10:39:01.863 [warning] 'global' at node :"kv3@NB-JANIS" requested disconnect from node :"kvclient1530@NB-JANIS" in order to prevent overlapping partitions
-
-10:39:02.058 [info] kv4@NB-JANIS went down; servers=[:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
-
-10:39:02.058 [info] membership changed [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv4@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
-
-10:39:02.101 [info] kv1@NB-JANIS went down; servers=[:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"]
-
-10:39:02.101 [info] membership changed [:"kv1@NB-JANIS", :"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"] -> [:"kv2@NB-JANIS", :"kv3@NB-JANIS", :"kv5@NB-JANIS"], rebalancing
+09:56:40.742 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
