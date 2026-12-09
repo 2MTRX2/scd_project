@@ -42,31 +42,35 @@ defmodule KVStore.Rebalance do
   @doc "Runs one rebalancing pass.  `old` and `new` are sorted node lists."
   @spec run([node()], [node()]) :: :ok
   def run(old, new) do
-    entries = Server.local_entries()
+    entries = Server.local_entries() # get all the key-value pairs on this node
     n = KVStore.rf()
     me = node()
 
+    # Stores all the keys that I own, along with their old and new preference lists.
     owned =
       entries
       |> Enum.map(fn {key, _value} = entry ->
-        old_pref = HashRing.preference_list(key, old, n)
-        new_pref = HashRing.preference_list(key, new, n)
+        old_pref = HashRing.preference_list(key, old, n) # calculate the old preference list for this key
+        new_pref = HashRing.preference_list(key, new, n) # calculate the new preference list for this key
         {entry, old_pref, new_pref}
       end)
       |> Enum.filter(fn {_entry, old_pref, _new_pref} ->
         owner(old_pref, new) == me
       end)
 
+    # Determine which entries need to be copied to newly responsible nodes.
     copies =
       Enum.flat_map(owned, fn {entry, old_pref, new_pref} ->
         for target <- new_pref -- old_pref, do: {target, entry}
       end)
 
+    # Determine which keys need to be dropped from nodes that are no longer responsible.
     drops =
       Enum.flat_map(owned, fn {{key, _value}, old_pref, new_pref} ->
         for target <- old_pref -- new_pref, target in new, do: {target, key}
       end)
 
+    # Create a map of target nodes to the entries that need to be copied to them
     copies_by_node =
       Enum.group_by(
         copies,
@@ -74,6 +78,7 @@ defmodule KVStore.Rebalance do
         fn {_target, entry} -> entry end
       )
 
+    # Create a map of target nodes to the keys that need to be dropped from them
     drops_by_node =
       Enum.group_by(
         drops,
@@ -81,6 +86,7 @@ defmodule KVStore.Rebalance do
         fn {_target, key} -> key end
       )
 
+    # Send the copies to the respective target nodes and handle any errors
     Enum.each(copies_by_node, fn {target, batch} ->
       case Server.merge(target, batch) do
         :ok ->
@@ -93,6 +99,7 @@ defmodule KVStore.Rebalance do
       end
     end)
 
+    # Send the drops to the respective target nodes and handle any errors
     Enum.each(drops_by_node, fn {target, keys} ->
       case Server.drop(target, keys) do
         :ok ->
@@ -114,6 +121,6 @@ defmodule KVStore.Rebalance do
   end
 
   defp owner(old_pref, new) do
-    Enum.find(old_pref, fn node -> node in new end)
+    Enum.find(old_pref, fn node -> node in new end) # return the first node in the old preference list that is still alive in the new list
   end
 end
