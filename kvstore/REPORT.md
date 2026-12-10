@@ -10,8 +10,7 @@
 
 ### Overview of what we did
 ---
-We built a key-value store in Elixir. The aim of our code is to be able to generate distributed nodes and to store data in the shape of key-value pairs on these nodes. Clients interact with the store via a router that queries the list of nodes and calculates the preference list so that the data can be found via the keys. The code works dynamically. The number of nodes can change: new nodes can join, old nodes can leave or even crash. Data can be added, modified or deleted. The data is stored securely: this means that every key-value pair is stored on N different nodes. Hence, if a node crashes, the data is not lost because it still exists on N-1 different nodes. If new nodes are added or existing ones leave or crash, the data is redistributed between the nodes, called rebalancing. This process assures that there are again N copies of each key-value pair and that each node contains a similar amount of data.
-In the following, we discuss more in detail the decisions we had to make such as how to redistribute the data while moving as little data as possible.
+We built a key-value store in Elixir. The aim of our code is to be able to generate distributed nodes and to store data in the shape of key-value pairs on these nodes. Clients interact with the store via a router that queries the list of nodes and calculates the preference list so that the data can be found via the keys. The code works dynamically. The number of nodes can change: new nodes can join, old nodes can leave or even crash. Data can be added, modified or deleted. The data is stored securely: this means that every key-value pair is stored on $N$ different nodes. Hence, if a node crashes, the data is not lost because it still exists on $N-1$ different nodes. If new nodes are added or existing ones leave or crash, the data is redistributed between the nodes, called rebalancing. This process assures that there are again $N$ copies of each key-value pair and that each node contains a similar amount of data. In the following, we discuss more in detail the decisions we had to make such as how to redistribute the data while moving as little data as possible.
 
 ### Placement
 ---
@@ -20,10 +19,12 @@ We implemented Rendezvous Hashing (Highest Random Weight) using `:crypto.hash(:s
 It is possible that the scores for a given key and two nodes will collide. To keep it deterministic, we sort the scores in the preference list, using the score and the node name as the criteria. Another benefit of this hash implementation is that the output space consists of $2^{64}$ possible values. This makes the probability of a score collision — where two different nodes receive the same weight for a given key — negligible.
 
 - **Why is the obvious** *hash(key) mod n* **placement flawed?** 
-This simple approach has a major scaling flaw: it directly couples key placement to the total number of nodes (`n`). Whenever a node joins or leaves the cluster, `n` changes, which alters the modulo result for almost every key. Consequently, nearly the entire dataset must be reshuffled and transferred across the network, causing severe performance degradation.
+This simple approach has a major scaling flaw: it directly couples key placement to the total number of nodes ($n$). Whenever a node joins or leaves the cluster, $n$ changes, which alters the modulo result for almost every key. Consequently, nearly the entire dataset must be reshuffled and transferred across the network, causing severe performance degradation.
 
 - **Why not** *:erlang.phash2({key, node})***?** 
-Although :erlang.phash2 is faster than :sha256 because it is optimized for speed rather than cryptographic security, it has two major drawbacks for our use case. First, it defaults to a 27-bit integer output, which significantly increases the risk of score collisions (ties) between nodes. Second, as a non-cryptographic hash function, it offers weaker distribution guarantees, which may lead to uneven load balancing (hotspots) across the cluster. Although the assignment notes that `:erlang.phash2/1` causes visible imbalance on small clusters, mix test still passed. This is likely because the specific test configuration (node names and the 15% threshold) may represent a favorable case for this hash function.
+Although :erlang.phash2 is faster than :sha256 because it is optimized for speed rather than cryptographic security, it has two major drawbacks for our use case. First, it defaults to a 27-bit integer output, which significantly increases the risk of score collisions (ties) between nodes. Second, as a non-cryptographic hash function, it offers weaker distribution guarantees, which may lead to uneven load balancing (hotspots) across the cluster. Although the assignment notes that `:erlang.phash2/1` causes visible imbalance on small clusters, `mix test` still passed. This is likely because the specific test configuration (node names and the 15% threshold) may represent a favorable case for this hash function.
+
+- *The key distribution of a running cluster is shown in the Measurements section.*
 
 
 ### Replication
@@ -46,27 +47,19 @@ Whenever the cluster membership changes — either because a new server joins or
 
 Within the system's fault-tolerance boundaries $(N = 3)$ and under normal reconfiguration (assuming a rebalance completes before another failure occurs), the system never loses a key because every entry is replicated across $N$ nodes and the cluster relies on accurate failure detection. As long as fewer than $N$ nodes fail simultaneously, at least one surviving replica is deterministically selected as the new owner to restore the missing copies. Furthermore, because the owner copies (`merge`) data to new replicas before deleting (`drop`) old ones - and gracefully departing nodes hand off all their data (`handoff_all/1`) before announcing their leave — there is never a window in which all copies of a key are deleted before new ones are safely stored.
 
-If a second node dies while the first failure is still being repaired, the ongoing rebalancing task continues running (handling any unreachable targets gracefully via `safe_call/2`), while a new rebalancing task is spawned concurrently to handle the second membership change. Usually, a surviving original replica takes over as the new owner and restores the missing copies. However, there is a subtle race condition if a newly added replica happens to rank higher in the new preference list than the remaining original replicas: if the previous owner crashes before transferring the key-value pair to this newly designated owner, the new owner does not yet hold the entry in its local storage (`local_entries/0`) and therefore cannot forward it—while the remaining original replicas stay passive because they assume the new owner is handling it. The exact same race condition can also occur if two nodes join concurrently before the first transfer completes.
+If a second node dies while the first failure is still being repaired, the ongoing rebalancing task continues running (handling any unreachable targets gracefully via `safe_call/2`), while a new rebalancing task is spawned concurrently to handle the second membership change. Usually, a surviving original replica takes over as the new owner and restores the missing copies. However, there is a subtle race condition if a newly added replica happens to rank higher in the new preference list than the remaining original replicas: if the previous owner crashes before transferring the key-value pair to this newly designated owner, the new owner does not yet hold the entry in its local storage (`local_entries/0`) and therefore cannot forward it — while the remaining original replicas stay passive because they assume the new owner is handling it. The exact same race condition can also occur if two nodes join concurrently before the first transfer completes.
 
 - **Why does** *Rebalance.run/2* **pick the first alive node of** *old_pref* **as** *owner*, **and why is it guaranteed to exist?** 
-
-Picking the first alive node in old_pref ensures deterministic coordination without extra network communication: every node computes the exact same preference list and independently agrees on a single owner, preventing duplicate merge and drop messages.
-
-This owner is guaranteed to exist under our system's fault-tolerance model: each key is replicated across $N$ nodes (`old_pref`), and the system assumes fewer than $N$ simultaneous failures (at most $N - 1$ nodes can fail at once). Combined with an accurate failure detector — which guarantees that the updated membership list (`new`) contains all surviving nodes — at least one node from old_pref must still be alive in new and hold a valid copy of the data.
+Picking the first alive node in old_pref ensures deterministic coordination without extra network communication: every node computes the exact same preference list and independently agrees on a single owner, preventing duplicate merge and drop messages. This owner is guaranteed to exist under our system's fault-tolerance model: each key is replicated across $N$ nodes (`old_pref`), and the system assumes fewer than $N$ simultaneous failures (at most $N - 1$ nodes can fail at once). Combined with an accurate failure detector — which guarantees that the updated membership list (`new`) contains all surviving nodes — at least one node from old_pref must still be alive in new and hold a valid copy of the data.
 
 - **Why must we copy before we delete and batch entries per target node?** 
-
-We must copy (merge) before deleting (drop) to prevent data loss and preserve our replication factor $(N = 3)$ throughout the transition. If we deleted entries from old replicas first, there would be a vulnerability window where the data exists on fewer than $(N)$ nodes—or exclusively on the owner—before reaching the new replicas. If the owner crashed during that window, the data would be permanently lost.
-
-Batching entries per target node is essential for performance and scalability: instead of sending thousands of individual GenServer.call messages (each incurring network round-trip latency and serialization overhead), grouping entries by target node reduces network traffic to a single message per peer.
+We must copy (merge) before deleting (drop) to prevent data loss and preserve our replication factor $(N = 3)$ throughout the transition. If we deleted entries from old replicas first, there would be a vulnerability window where the data exists on fewer than $(N)$ nodes—or exclusively on the owner—before reaching the new replicas. If the owner crashed during that window, the data would be permanently lost. Batching entries per target node is essential for performance and scalability: instead of sending thousands of individual GenServer.call messages (each incurring network round-trip latency and serialization overhead), grouping entries by target node reduces network traffic to a single message per peer.
 
 - **Why is there a deadlock?** 
-
 Because a `GenServer` processes messages sequentially one at a time, running the rebalancing directly inside `handle_info` blocks the server while waiting for synchronous calls. Server A may send a merge message to B and block waiting for a reply, while B simultaneously sends a merge message to A and waits for its reply. Since neither server can process incoming messages from its mailbox while blocked, A and B are trapped in a deadlock. The solution is to offload the reconfiguration process into a separate child task (`Task.Supervisor`), allowing the `KVStore.Server` to keep answering incoming requests.
 
 - **How does graceful departure work?** <!-- 5.7 -->
-
-In the case of a graceful departure, the leaving node proactively copies all of its local key-value entries (`handoff_all/1`) to the nodes in the new preference list (computed over the remaining nodes). Only after the data has been transferred is the departure announced to the rest of the cluster, ensuring no data is lost and requests are smoothly routed to the new replicas. Afterward, the usual rebalancing process is triggered across the remaining nodes.
+In the case of a graceful departure, the leaving node proactively copies all of its local key-value entries (`handoff_all/1`) to the nodes in the new preference list (computed over the remaining nodes). Only after the data has been transferred is the departure announced to the rest of the cluster, ensuring no data is lost and requests are smoothly routed to the new replicas. Afterward, the usual rebalancing process is triggered across the remaining nodes because memebership has changed.
 
 ### The quiescence assumption
 ---
@@ -88,7 +81,7 @@ Put came out to an average of 1723.652 microseconds per call.
 
 Get came out to an average of 885.896 microseconds per call.
 
-Repeated tests resulted in similar measurements. Thus, we can conclude that the put operation takes about twice as much time as get. This is the case because put must put the data in N (in our case 3) nodes. Get only has to successfully read out 1 node. Put is performed on the N nodes parallel, therefore, the latency for the nodes is not added. But in the end, the latency is the one of the slowest node. For get, it is the amount of time for the first node. Regarding nodes A,B,C, one could simplify the situation into: latency(put) = max_latency(A,B,C) $\ge$ latency(A) = latency(get). This inequality tells us that put on average takes longer than get.
+Repeated tests resulted in similar measurements. Thus, we can conclude that the put operation takes about twice as much time as get. This is the case because put must put the data in $N$ (in our case 3) nodes. Get only has to successfully read out 1 node. Put is performed on the $N$ nodes parallel, therefore, the latency for the nodes is not added. But in the end, the latency is the one of the slowest node. For get, it is the amount of time for the first node. Regarding nodes A,B,C, one could simplify the situation into: latency(put) = max_latency(A,B,C) $\ge$ latency(A) = latency(get). This inequality tells us that put on average takes longer than get.
 
 We measured the latency with the following code (analougesly for get, the table is cut for the report):
 ````
@@ -103,7 +96,6 @@ iex(test_shell@HP-EliteBook)15> r = :"router@HP-EliteBook"
 	iex(test_shell@HP-EliteBook)24> avg_put = Enum.sum(put_times) / 1000
 	1723.652
 ````
-
 
 #### Measuring key distribution on a running cluster:
 We created a cluster with 4 nodes and put 100 keys on them. Then we removed and added nodes and calculated the distributions between the steps via the counts function implemented as in 5.8.
@@ -135,26 +127,30 @@ Add 2 nodes -> 5 nodes:
     "kv5@HP-EliteBook": 62
     }
     
-Our measurements show that the rebalancing works: all the keys add up to 300 which means that the 100 keys are correctly stored 3 times. Ideally, each node should contain 100*3/M keys, where 100 stands for the number of keys, 3 for the number of replications per key and M for the number of nodes. In the three cases, each node stores a similar amount of key-value pairs as the others and the values are relatively close to the ideal value (4 -> 75, 3 -> 100, 5 -> 60).
+Our measurements show that the rebalancing works: all the keys add up to 300 which means that the 100 keys are correctly stored 3 times. Ideally, each node should contain $100*3/M$ keys, where $100$ stands for the number of keys, $3$ for the number of replications per key and $M$ for the number of nodes. In the three cases, each node stores a similar amount of key-value pairs as the others and the values are relatively close to the ideal value ($4 \rightarrow 75$, $3 \rightarrow 100$, $5 \rightarrow 60$).
 
 This is only a selection of our measurements - we checked it also for repeatedly adding, purposely removing and crashing nodes and we also always checked how many different keys there were in total and every measurement showed the expected results.
 
-
-
 ### Known limitations
 ---
+-  In reality, network packets can be dropped, delayed, or duplicated. Additionally, network partitions can isolate nodes from one another. A production-grade system requires mechanisms such as timeouts, retries, and idempotent operations to prevent data inconsistencies caused by duplicate requests.
+- Over a real network, you cannot tell if a server has actually crashed or is just responding very slowly (for example, due to high CPU load). If the system mistakenly thinks an active server is dead, a split-brain scenario can happen: two different servers both think they are in charge of the same data and accept conflicting updates.
+- Because no state is persisted to disk, a simultaneous crash or power loss across all nodes results in permanent data loss. 
+- In real-world deployments, thousands of clients read and write concurrently. Without proper concurrency control mechanisms, concurrent access would result in race conditions and lost updates.
 - The distribution of the key-value pairs only considers the number of pairs, but not their size.
-- Our code stores each key-value pair on N nodes. If all N nodes crash simultanously, the data is lost.
-- There is not automatical implementation that adds new nodes if few are left. Hence, it is possible that there are less than N nodes which means that our security standard of N copies is not met anymore.
-- While the code is created to survive the crash of a node (copy of data is still available), there is no backup solution if the router crashes. In this case, a client cut not access the nodes anymore. But the data could be accessed again if a new router is started (we tested it).
+- Our code stores each key-value pair on $N$ nodes. If all $N$ nodes crash simultanously, the data is lost.
+- There is not automatical implementation that adds new nodes if few are left. Hence, it is possible that there are less than $N$ nodes which means that our security standard of $N$ copies is not met anymore.
+- While the code is created to survive the crash of a node (copy of data is still available), there is no backup solution if the router crashes. In this case, a client could not access the nodes anymore. But the data could be accessed again if a new router is started (we tested it).
 - ...
 
 ---
-**What did we use AI assistants for?**
+### What did we use AI assistants for?
 - To correctly use :timer.tc() for measuring the put and get latency.
 - To receive indications when we did not know how to further code.
 - To collect information on how one properly operates on VSC (to open multiple bash terminals in order to perform manual tests).
 - To help spot errors in our code.
+- To get a better understanding of the code and the task.
+- Revising the grammar and spelling of the report. 
 - ...
 
 ---
