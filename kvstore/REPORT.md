@@ -63,19 +63,19 @@ In the case of a graceful departure, the leaving node proactively copies all of 
 
 ### The quiescence assumption
 ---
-Setup: N = 3 with nodes, A, B, C. They key K holds v1, and its preference list is [A, B, C]. Node D joins, and the preference list for k becomes [D, A, B]. With our rebalancing rules, the owner of k is the first node of the old list that is still alive in the new membership. In our case its A. A has to copy k to D and drop it on C.
+Setup: N = 3 with nodes A, B, C. The key k holds v1, and its preference list is [A, B, C]. Node D joins, and the preference list for k becomes [D, A, B]. With our rebalancing rules, the owner of k is the first node of the old list that is still alive in the new membership. In our case it's A. A has to copy k to D and drop it on C.
 
-The Interleaving that loses a write:
+The interleaving that loses a write:
 1. D is announced, the router's membership now includes D, and every server gets {:membership_changed, old, new}.
-2. A's server starts a rebalance task. Its first line "Server.local_entries() takes a snapshot of A's data: k = v1
-3. A client calls put(k, v2). The router already uses the new membership so it sends the write to [D, A, B]. All of them store v2, and the client gets :ok.
-4. A's task sends its merge([{k, v1}]) to D built from the snapshot. merge does Map.merge(state.data, Map.new(entries)) so the incoming value overwrites the existing one and D goes back to v1.
-5. A drops k on C
+2. A's server starts a rebalance task. Its first line, Server.local_entries(), takes a snapshot of A's data: k = v1.
+3. A client calls put(k, v2). The router already uses the new membership, so it sends the write to [D, A, B]. All of them store v2, and the client gets :ok.
+4. A's task sends its merge([{k, v1}]) to D, built from the snapshot. merge does Map.merge(state.data, Map.new(entries)), so the incoming value overwrites the existing one and D goes back to v1.
+5. A drops k on C.
 
-Result is that D holds v1 while A and B hold v2. A client calling get(k) reads with R = 1 from the first node in the preference list, which is D, so it gets v1 even though v2 was acknowledged. That breaks the guarantee from the replication section that a reader never returns a value older than the akcnowledged write. If A and B later fail, the write is lost for good.
+The result is that D holds v1 while A and B hold v2. A client calling get(k) reads with R = 1 from the first node in the preference list, which is D, so it gets v1 even though v2 was acknowledged. That breaks the guarantee from the replication section that a reader never returns a value older than the acknowledged write. If A and B later fail, the write is lost for good.
 
 Solution:
-One fix would be to copy before announcing. D would first fetch its share of the data from the owners, and only then be announced as a member. The router can't send D a write before D is a member, so step 3 can no longer happen beofre step 4. D would then never be a replica for data that doesn't hold yet.
+One fix would be to copy before announcing. D would first fetch its share of the data from the owners, and only then be announced as a member. The router can't send D a write before D is a member, so step 3 can no longer happen before step 4. D would then never be a replica for data it doesn't hold yet.
 
 - **Why do clients not write during cluster changes, but they can read?** <!-- 1.5, 5.9 -->
 
