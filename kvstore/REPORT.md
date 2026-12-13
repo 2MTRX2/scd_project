@@ -63,7 +63,7 @@ In the case of a graceful departure, the leaving node proactively copies all of 
 
 ### The quiescence assumption
 ---
-Our reconfiguration is only correct under a quiescene assumption. Meaning: clients do not write while a rebalancing is running and only one membership change happens at a time, finishing before the next one. The following example shows why this is necessary:
+Our reconfiguration is only correct under a quiescence assumption. Meaning: clients do not write while a rebalancing is running and only one membership change happens at a time, finishing before the next one. The following example shows why this is necessary:
 
 Setup: N = 3 with nodes A, B, C. The key k holds v1, and its preference list is [A, B, C]. Node D joins, and the preference list for k becomes [D, A, B]. With our rebalancing rules, the owner of k is the first node of the old list that is still alive in the new membership. In our case it's A. A has to copy k to D and drop it on C.
 
