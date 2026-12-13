@@ -1,42 +1,26 @@
+[0mWaiting for lock on the build directory (held by process 17152)
+[0mWaiting for lock on the build directory (held by process 19948)
+[0mWaiting for lock on the build directory (held by process 1328)
+[0mWaiting for lock on the build directory (held by process 14892)
 
-10:15:43.731 [info] starting kvstore node kv4@HP-EliteBook with role server
+20:35:05.202 [info] starting kvstore node kv4@localhost with role server
 
-10:15:43.833 [info] storage server ready on kv4@HP-EliteBook
+20:35:05.227 [info] storage server ready on kv4@localhost
 
-10:15:44.204 [info] membership started on kv4@HP-EliteBook (server), seeds [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv5@HP-EliteBook"], waiting for [:"kv3@HP-EliteBook"]
+20:35:05.269 [info] membership started on kv4@localhost (server), seeds [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv5@localhost], waiting for [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv5@localhost, :router@localhost]
 
-10:15:44.206 [info] node ready; servers=[:"kv3@HP-EliteBook", :"kv4@HP-EliteBook"]
+20:35:05.273 [info] node ready; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
 
-10:15:44.206 [info] membership changed [] -> [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook"], rebalancing
+20:35:05.273 [info] membership changed [] -> [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost], rebalancing
 
-10:15:44.255 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+20:35:05.299 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
 
-10:15:44.554 [info] kv5@HP-EliteBook joined; servers=[:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
+20:35:11.164 [info] kv1@localhost went down; servers=[:kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
 
-10:15:44.554 [info] membership changed [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook"] -> [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
+20:35:11.164 [info] membership changed [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost] -> [:kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost], rebalancing
 
-10:15:44.554 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+20:35:11.166 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
 
-10:15:45.091 [info] kv1@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
+20:35:11.162 [warning] 'global' at node :kv4@localhost requested disconnect from node :kv1@localhost in order to prevent overlapping partitions
 
-10:15:45.091 [info] membership changed [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
-
-10:15:45.091 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-10:15:45.398 [info] kv2@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-10:15:45.398 [info] membership changed [:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
-
-10:15:45.398 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-10:15:50.810 [info] kv3@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-10:15:50.810 [info] membership changed [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
-
-10:15:50.810 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-10:15:50.855 [info] kv2@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-10:15:50.855 [info] membership changed [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
-
-10:15:50.855 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+20:35:11.208 [warning] 'global' at node :kv4@localhost requested disconnect from node :router@localhost in order to prevent overlapping partitions

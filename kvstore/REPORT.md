@@ -8,9 +8,22 @@
 | **Project Type** | Guided: Elixir Key-Value Store |
 | **Date** | December 2026 |
 
+
+## Table of contents
+- Overview of what we did
+- Placement
+- Replication
+- Reconfiguration
+- The quiescence assumption
+- Measurements
+- Known limitations
+- Bibliography
+- Appendix
+
+
 ### Overview of what we did
 ---
-We built a key-value store in Elixir. The aim of our code is to be able to generate distributed nodes and to store data in the shape of key-value pairs on these nodes. Clients interact with the store via a router that queries the list of nodes and calculates the preference list so that the data can be found via the keys. The code works dynamically. The number of nodes can change: new nodes can join, old nodes can leave or even crash. Data can be added, modified or deleted. The data is stored securely: this means that every key-value pair is stored on $N$ different nodes. Hence, if a node crashes, the data is not lost because it still exists on $N-1$ different nodes. If new nodes are added or existing ones leave or crash, the data is redistributed between the nodes, called rebalancing. This process assures that there are again $N$ copies of each key-value pair and that each node contains a similar amount of data. In the following, we discuss more in detail the decisions we had to make such as how to redistribute the data while moving as little data as possible.
+We implemented a key-value store in Elixir. The aim of our code is to be able to generate distributed nodes and to store data in the form of key-value pairs on these nodes. Clients interact with the store via a router that queries the list of nodes and calculates the preference list so that the data can be found via the keys. The code works dynamically. The number of nodes can change: new nodes can join, old nodes can leave or even crash. Data can be added, modified or deleted. The data is stored securely: this means that every key-value pair is stored on $N$ different nodes. Hence, if a node crashes, the data is not lost because it still exists on $N-1$ different nodes. If new nodes are added or existing ones leave or crash, the data is redistributed between the nodes, called rebalancing. This process assures that there are again $N$ copies of each key-value pair and that each node contains a similar amount of data. In the following, we discuss in more detail the decisions we had to make such as how to redistribute the data while moving as little data as possible.
 
 ### Placement
 ---
@@ -29,7 +42,7 @@ Although :erlang.phash2 is faster than :sha256 because it is optimized for speed
 
 ### Replication
 ---
-**Quorum**: For a replication factor of $N = 3$, we chose a quorum configuration of $W = 3$ and $R = 1$ $(W = N, R = 1)$. This satisfies the strict quorum condition $R + W > N$ (1 + 3 > 3), guaranteeing strong consistency. Under our **system assumptions** — **reliable message delivery, no network partitions, and accurate failure detection** — writing to all live replicas and reading from a single one is the natural choice.
+**Quorum**: For a replication factor of $N = 3$, we chose a quorum configuration of $W = 3$ and $R = 1$ $(W = N, R = 1)$. This satisfies the strict quorum condition $R + W > N$ ($1 + 3 > 3$), guaranteeing strong consistency. Under our **system assumptions** — **reliable message delivery, no network partitions, and accurate failure detection** — writing to all live replicas and reading from a single one is the natural choice.
 
 **Reading/Writing**: Every write operation is sent concurrently to all $N = 3$ replicas in the key's preference list and is acknowledged as soon as **at least one live replica confirms the write** (*non-strict acknowledgement*). Under our failure model (see above system assumptions) any replica that fails to respond is considered dead rather than merely delayed. This allows the write to succeed without blocking while delegating the restoration of missing copies to the rebalancing mechanism. **Because every acknowledged write is guaranteed to have reached all surviving replicas, any live replica holds the latest value**. Consequently, read operations only need to query $R = 1$ replica. If the first requested replica is unreachable or does not hold the key (`:not_found`), the router sequentially queries the next node in the preference list until the value is found or all replicas have been checked.
 
@@ -59,11 +72,11 @@ We must copy (merge) before deleting (drop) to prevent data loss and preserve ou
 Because a `GenServer` processes messages sequentially one at a time, running the rebalancing directly inside `handle_info` blocks the server while waiting for synchronous calls. Server A may send a merge message to B and block waiting for a reply, while B simultaneously sends a merge message to A and waits for its reply. Since neither server can process incoming messages from its mailbox while blocked, A and B are trapped in a deadlock. The solution is to offload the reconfiguration process into a separate child task (`Task.Supervisor`), allowing the `KVStore.Server` to keep answering incoming requests.
 
 - **How does graceful departure work?** <!-- 5.7 -->
-In the case of a graceful departure, the leaving node proactively copies all of its local key-value entries (`handoff_all/1`) to the nodes in the new preference list (computed over the remaining nodes). Only after the data has been transferred is the departure announced to the rest of the cluster, ensuring no data is lost and requests are smoothly routed to the new replicas. Afterward, the usual rebalancing process is triggered across the remaining nodes because memebership has changed.
+In the case of a graceful departure, the leaving node proactively copies all of its local key-value entries (`handoff_all/1`) to the nodes in the new preference list (computed over the remaining nodes). Only after the data has been transferred is the departure announced to the rest of the cluster, ensuring no data is lost and requests are smoothly routed to the new replicas. Afterward, the usual rebalancing process is triggered across the remaining nodes because membership has changed.
 
 ### The quiescence assumption
 ---
-Our reconfiguration is only correct under a quiescence assumption. Meaning: clients do not write while a rebalancing is running and only one membership change happens at a time, finishing before the next one. The following example shows why this is necessary:
+Our reconfiguration is only correct under a quiescence assumption. This means that clients do not write while rebalancing is running, and only one membership change happens at a time, finishing before the next one begins. The following example shows why this is necessary:
 
 Setup: N = 3 with nodes A, B, C. The key k holds v1, and its preference list is [A, B, C]. Node D joins, and the preference list for k becomes [D, A, B]. With our rebalancing rules, the owner of k is the first node of the old list that is still alive in the new membership. In our case it's A. A has to copy k to D and drop it on C.
 
@@ -81,7 +94,7 @@ One fix would be to copy before announcing. D would first fetch its share of the
 
 - **Why do clients not write during cluster changes, but they can read?** 
 
-Reads don't change any state during a rebalance. As long as no write happens, every replica holds the same value, that way, whichever node answers returns the correct one. If a read reaches a new replica before the merge has arrived, D replies that it wasn't found and the router falls back to the next node in the preference list, which still holds it. Writes are not safe because the rebalance task copies from a snapshot taken at the start of the process, and merge overwrites unconditionally since entries carry no version (as seen in the example above). This breaks the guarantee that every live replica holds the latest acknowledged value. That's why no writes should happen while the cluster is reconfiguring.
+Reads don't change any state during a rebalance. As long as no write happens, every replica holds the same value. That way, whichever node answers returns the correct one. If a read reaches a new replica before the merge has arrived, D replies that it wasn't found and the router falls back to the next node in the preference list, which still holds it. Writes are not safe because the rebalance task copies from a snapshot taken at the start of the process, and merge overwrites unconditionally since entries carry no version (as seen in the example above). This breaks the guarantee that every live replica holds the latest acknowledged value. That's why no writes should happen while the cluster is reconfiguring.
 
 
 ### Measurements
@@ -93,19 +106,19 @@ Put came out to an average of 1723.652 microseconds per call.
 
 Get came out to an average of 885.896 microseconds per call.
 
-Repeated tests resulted in similar measurements. Thus, we can conclude that the put operation on average takes more time as get. This is the case because put must put the data in $N$ (in our case 3) nodes. Get only has to successfully read out 1 node. Put is performed on the $N$ nodes parallel, therefore, the latency for the nodes is not added. But in the end, the latency is the one of the slowest node. For get, it is the amount of time for the first node. Regarding nodes A,B,C, one could simplify the situation into: latency(put) = max_latency(A,B,C) $\ge$ latency(A) = latency(get). This inequality tells us that put on average takes longer than get. We want to remark that the specific time it takes for put and get depends on the device it is running on and also on the number of nodes. More nodes would result in put taking even more time.
+Repeated tests resulted in similar measurements. Thus, we can conclude that the put operation on average takes more time than get. This is the case because put must put the data in $N$ (in our case 3) nodes. Get only has to successfully read out 1 node. Put is performed on the $N$ nodes in parallel, therefore, the latency for the nodes is not added. But in the end, the latency is determined by the slowest node. For get, it is the amount of time for the first node. Regarding nodes A,B,C, one could simplify the situation into: latency(put) = max_latency(A,B,C) $\ge$ latency(A) = latency(get). This inequality tells us that put on average takes longer than get. We want to remark that the specific time it takes for put and get depends on the device it is running on and also on the number of nodes. More nodes would result in put taking even more time.
 
-We measured the latency with the following code (analougesly for get, the table is cut for the report):
+We measured the latency with the following code (analogously for get, the output is shortened for the report):
 ````
-iex(test_shell@HP-EliteBook)15> r = :"router@HP-EliteBook"
-	:"router@HP-EliteBook"
-	iex(test_shell@HP-EliteBook)23> put_times =
+iex(test_shell@localhost)15> r = :"router@localhost"
+	:"router@localhost"
+	iex(test_shell@localhost)23> put_times =
         for i <- 1..1000 do
 		    {time_us, :ok} = :timer.tc(fn -> KVStore.Client.put(r, "bench_#{i}", "val_#{i}") end)
 		    time_us
 	    end
 	[4812, 2969, 2150, ...]
-	iex(test_shell@HP-EliteBook)24> avg_put = Enum.sum(put_times) / 1000
+	iex(test_shell@localhost)24> avg_put = Enum.sum(put_times) / 1000
 	1723.652
 ````
 
@@ -115,33 +128,33 @@ We created a cluster with 4 nodes and put 100 keys on them. Then we removed and 
 4 nodes:
 
     %{
-    "kv1@HP-EliteBook": 85,
-    "kv2@HP-EliteBook": 74,
-    "kv3@HP-EliteBook": 77,
-    "kv4@HP-EliteBook": 64
+    "kv1@localhost": 85,
+    "kv2@localhost": 74,
+    "kv3@localhost": 77,
+    "kv4@localhost": 64
     }
 
 Crash 1 node -> 3 nodes:
 
     %{
-    "kv2@HP-EliteBook": 100,
-    "kv3@HP-EliteBook": 100,
-    "kv4@HP-EliteBook": 100
+    "kv2@localhost": 100,
+    "kv3@localhost": 100,
+    "kv4@localhost": 100
     }
 
 Add 2 nodes -> 5 nodes:
 
     %{
-    "kv1@HP-EliteBook": 68,
-    "kv2@HP-EliteBook": 58,
-    "kv3@HP-EliteBook": 65,
-    "kv4@HP-EliteBook": 47,
-    "kv5@HP-EliteBook": 62
+    "kv1@localhost": 68,
+    "kv2@localhost": 58,
+    "kv3@localhost": 65,
+    "kv4@localhost": 47,
+    "kv5@localhost": 62
     }
     
-Our measurements show that the rebalancing works: all the keys add up to 300 which means that the 100 keys are correctly stored 3 times. Ideally, each node should contain $100*3/M$ keys, where $100$ stands for the number of keys, $3$ for the number of replications per key and $M$ for the number of nodes. In the three cases, each node stores a similar amount of key-value pairs as the others and the values are relatively close to the ideal value ($4 \rightarrow 75$, $3 \rightarrow 100$, $5 \rightarrow 60$).
+Our measurements show that the rebalancing works: all the keys add up to 300 which means that the 100 keys are correctly stored 3 times. Ideally, each node should contain $100*3/M$ keys, where $100$ stands for the number of keys, $3$ for the number of replications per key and $M$ for the number of nodes. In all three cases, each node stores a similar amount of key-value pairs as the others and the values are relatively close to the ideal value ($4 \rightarrow 75$, $3 \rightarrow 100$, $5 \rightarrow 60$).
 
-This is only a selection of our measurements - we checked it also for repeatedly adding, purposely removing and crashing nodes and we also always checked how many different keys there were in total and every measurement showed the expected results.
+This is only a selection of our measurements - we checked it also for repeatedly adding, purposely removing and crashing nodes, and we also always checked how many different keys there were in total to verify if no keys were lost. We also checked for higher number of keys and nodes. Every measurement showed the expected results.
 
 To see how the code for our measurements could be replicated, check the appendix.
 
@@ -152,15 +165,15 @@ To see how the code for our measurements could be replicated, check the appendix
 - Because no state is persisted to disk, a simultaneous crash or power loss across all nodes results in permanent data loss. 
 - In real-world deployments, thousands of clients read and write concurrently. Without proper concurrency control mechanisms, concurrent access would result in race conditions and lost updates.
 - The distribution of the key-value pairs only considers the number of pairs, but not their size.
-- Our code stores each key-value pair on $N$ nodes. If all $N$ nodes crash simultanously, the data is lost.
-- There is not automatical implementation that adds new nodes if few are left. Hence, it is possible that there are less than $N$ nodes which means that our security standard of $N$ copies is not met anymore.
-- While the code is created to survive the crash of a node (copy of data is still available), there is no backup solution if the router crashes. In this case, a client could not access the nodes anymore. But the data could be accessed again if a new router is started (we tested it).
-- Entries have no version, so if the reouter sends a put to all replicas in parallel, two clients write k = v1 and k = v2 at the same time, A may receive v1 then v2 while B receives v2 then v1. Nothing ever econciles them.
+- Our code stores each key-value pair on $N$ nodes. If all $N$ nodes crash simultaneously, the data is lost.
+- There is no automatic mechanism that adds new nodes if few are left. Hence, it is possible that there are less than $N$ nodes which means that our security standard of $N$ copies is not met anymore.
+- While the code is created to survive the crash of a node (copy of data is still available), there is no backup solution if the router crashes. In this case, clients cannot access the nodes anymore. But the data could be accessed again if a new router is started (we tested it).
+- Entries have no version, so if the router sends a put to all replicas in parallel, two clients write k = v1 and k = v2 at the same time, A may receive v1 then v2 while B receives v2 then v1. Nothing ever reconciles them.
 
 ---
 ### Bibliography
 - Information given in the assignment.
-- Information given from the lecture Decentralised Lookup and Storage: DHTs.
+- Information from the lecture Decentralised Lookup and Storage: DHTs.
 
 #### What did we use AI assistants for?
 - To correctly use :timer.tc() for measuring the put and get latency.
@@ -176,40 +189,40 @@ To see how the code for our measurements could be replicated, check the appendix
 
 ### Appendix - how to test the code
 #### Automatic tests:
-The automastic tests already given can be tested via the commands <br>
+The automatic tests already given can be tested via the commands <br>
     `mix test` <br>
 and <br>
-    `export KV_HOST=HP-EliteBook` <br>
+    `export KV_HOST=localhost` <br>
     `./scripts/demo.sh 5`. <br>
 For the demo, the last number can be changed to change the number of nodes.
 
 #### Manual tests:
-We provide here some examples of how one could test the code. These examples include multiple commands and methods that can be replicated in different ways. These manual tests also include the precise instruction on how to run the measurements discussed in this report.
+We provide here some examples of how one could test the code. These examples include multiple commands and methods that can be replicated in different ways. These manual tests also include the precise instructions on how to run the measurements discussed in this report.
 
 **Open terminals:**
 For manual tests, one can open multiple nodes, a router and a testing terminal.
 
 Open 4 terminals to open 4 nodes:
 
-    KV_HOST=HP-EliteBook ./scripts/server.sh kv1 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+    KV_HOST=localhost ./scripts/server.sh kv1 "kv1@localhost,kv2@localhost,kv3@localhost,kv4@localhost"
 
-    KV_HOST=HP-EliteBook ./scripts/server.sh kv2 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+    KV_HOST=localhost ./scripts/server.sh kv2 "kv1@localhost,kv2@localhost,kv3@localhost,kv4@localhost"
 
-    KV_HOST=HP-EliteBook ./scripts/server.sh kv3 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+    KV_HOST=localhost ./scripts/server.sh kv3 "kv1@localhost,kv2@localhost,kv3@localhost,kv4@localhost"
 
-    KV_HOST=HP-EliteBook ./scripts/server.sh kv4 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+    KV_HOST=localhost ./scripts/server.sh kv4 "kv1@localhost,kv2@localhost,kv3@localhost,kv4@localhost"
 
-Any number of nodes can be added by opening new terminals and adapting the name after sh to kvN, where N = the key's index. Also the total list of keys must be adapted by adding *,kvN@HP-EliteBook* before the last quotation mark.
+Any number of nodes can be added by opening new terminals and adapting the name after sh to kvN, where N = the node's index. Also the total list of nodes must be adapted by adding *,kvN@localhost* before the last quotation mark.
 
 In a new terminal, open a router:
 
-    KV_HOST=HP-EliteBook ./scripts/router.sh router "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+    KV_HOST=localhost ./scripts/router.sh router "kv1@localhost,kv2@localhost,kv3@localhost,kv4@localhost"
 
-The list of nodes must be adapted as before if one wants to us nodes.
+The list of nodes must be adapted as before if one wants to use more nodes.
 
 In a new terminal, start testing:
 
-    iex --sname test_shell@HP-EliteBook --cookie kvstore -S mix run --no-start
+    iex --sname test_shell@localhost --cookie kvstore -S mix run --no-start
 
 This allows us to use Elixir shell code to perform tests. The --no-start prevents the automatic code from starting nodes and router since we already did this manually.
 
@@ -223,7 +236,7 @@ Remark: In our results, we sometimes shorten unimportant outputs with "...".
 
 In the testing terminal: Define the variable r as the router:
 
-    r = :"router@HP-EliteBook"
+    r = :"router@localhost"
 
 Define the function counts that displays the number of keys per node:
 
@@ -232,7 +245,7 @@ Define the function counts that displays the number of keys per node:
 		do: {n, length(:erpc.call(n, KVStore.Server, :local_keys, []))}
 	end
 
-Check the distribution and the number of total nodes:
+Check the distribution and the number of total keys:
 
     counts.()
 	KVStore.Client.keys(r) |> elem(1) |> length()
@@ -241,16 +254,11 @@ We will reference this check in the testing terminal later on as *-Do check-*.
 
 Results:
 
-    %{
-    "kv1@HP-EliteBook": 0,
-    "kv2@HP-EliteBook": 0,
-    "kv3@HP-EliteBook": 0,
-    "kv4@HP-EliteBook": 0
-    }
+    %{kv1@localhost: 0, kv2@localhost: 0, kv3@localhost: 0, kv4@localhost: 0}
 
     0
 
-Put 100 key-value pairs in the cluster, called ("k_1", "v_1"), ..., ("k_100, v_100"):
+Put 100 key-value pairs in the cluster, called ("k_1", "v_1"), ..., ("k_100", "v_100"):
     
     for i <- 1..100, do: :ok = KVStore.Client.put(r, "k_#{i}", "v_#{i}")
 
@@ -268,57 +276,47 @@ Result:
 
 *-Do check-*
 
-    %{
-    "kv1@HP-EliteBook": 85,
-    "kv2@HP-EliteBook": 74,
-    "kv3@HP-EliteBook": 77,
-    "kv4@HP-EliteBook": 64
-    }
+    %{kv1@localhost: 72, kv2@localhost: 78, kv3@localhost: 73, kv4@localhost: 77}
 
     100
 
-Purpousfully leave fourth node:
+Purposefully leave fourth node:
 
-    :erpc.call(:"kv4@HP-EliteBook", KVStore.Membership, :leave, [])
+    :erpc.call(:"kv4@localhost", KVStore.Membership, :leave, [])
 
 Open the fourth node's terminal to end it by typing twice ctrl+c.
 
 *-Do check-*
 
-    %{"kv1@HP-EliteBook": 100, "kv2@HP-EliteBook": 100, "kv3@HP-EliteBook": 100}
+    %{kv1@localhost: 100, kv2@localhost: 100, kv3@localhost: 100}
 
     100
 
 Open the fourth node's terminal to add it back:
 
-    KV_HOST=HP-EliteBook ./scripts/server.sh kv4 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+    KV_HOST=localhost ./scripts/server.sh kv4 "kv1@localhost,kv2@localhost,kv3@localhost,kv4@localhost"
 
 Open a new terminal to add a fifth node:
 
-    KV_HOST=HP-EliteBook ./scripts/server.sh kv5 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook,kv5@HP-EliteBook"
+    KV_HOST=localhost ./scripts/server.sh kv5 "kv1@localhost,kv2@localhost,kv3@localhost,kv4@localhost,kv5@localhost"
 
 *-Do check-*
 
     %{
-    "kv1@HP-EliteBook": 68,
-    "kv2@HP-EliteBook": 58,
-    "kv3@HP-EliteBook": 65,
-    "kv4@HP-EliteBook": 47,
-    "kv5@HP-EliteBook": 62
+    kv1@localhost: 59,
+    kv2@localhost: 57,
+    kv3@localhost: 63,
+    kv4@localhost: 60,
+    kv5@localhost: 61
     }
 
     100
 
-Open the third node's terminal to crash it by entering twice ctrl+c. This ends the third node without purpousfully leaving.
+Open the third node's terminal to crash it by entering twice ctrl+c. This ends the third node without purposefully leaving.
 
 *-Do check-*
 
-    %{
-    "kv1@HP-EliteBook": 82,
-    "kv2@HP-EliteBook": 81,
-    "kv4@HP-EliteBook": 60,
-    "kv5@HP-EliteBook": 77
-    }
+    %{kv1@localhost: 72, kv2@localhost: 76, kv4@localhost: 72, kv5@localhost: 80}
 
     100
 
@@ -332,19 +330,14 @@ Result:
 
 *-Do check-*
 
-    %{
-    "kv1@HP-EliteBook": 0,
-    "kv2@HP-EliteBook": 0,
-    "kv4@HP-EliteBook": 0,
-    "kv5@HP-EliteBook": 0
-    }
+    %{kv1@localhost: 0, kv2@localhost: 0, kv4@localhost: 0, kv5@localhost: 0}
 
     0
 
 **Test latency:**
 We suppose the setup of terminals as above.
 
-Perform the latency test on *put* by measuring the time of 1000 put operations, adding them up and deviding by 1000. This results in the average latency for one put operation. First measure the time of 1000 put operations:
+Perform the latency test on *put* by measuring the time of 1000 put operations, adding them up and dividing by 1000. This results in the average latency for one put operation. First measure the time of 1000 put operations:
 
     put_times =
         for i <- 1..1000 do
@@ -356,15 +349,15 @@ Result:
 
     [3379, 2457, 1740, 1536, 1536, 1433, 1536, 1433, 1433, ...]
 
-Sum the measurements up an devide by 1000 to receive the avarage put latency:
+Sum the measurements up and divide by 1000 to receive the average put latency:
 
     avg_put = Enum.sum(put_times) / 1000
 
-The result is the avarage put latency in microseconds:
+The result is the average put latency in microseconds:
 
     1634.597
 
-Permorm the latency test on *get* the same way as before with *put*. It is essential that the put latency test above was executed before so that there are the 1000 stored values to read out in this get measurement. Measure the time of 1000 get operations:
+Perform the latency test on *get* the same way as before with *put*. It is essential that the put latency test above was executed before so that there are the 1000 stored values to read out in this get measurement. Measure the time of 1000 get operations:
 
     get_times =
         for i <- 1..1000 do
@@ -376,21 +369,23 @@ Result:
 
     [3788, 2252, 1228, 2150, 1126, 1331, 1126, 1126, 1126, 1536, 1433, ...]
 
-Sum the measurements up an devide by 1000 to receive the avarage get latency:
+Sum the measurements up and divide by 1000 to receive the average get latency:
 
     avg_get = Enum.sum(get_times) / 1000
 
-The result is the avarage get latency in microseconds:
+The result is the average get latency in microseconds:
 
     898.147
+
+Remark: The latency results computed in this example are not exactly identical to the ones in the Measurements section because this is another test (with the same code). But our conclusion that put on average takes longer than get holds for these values as well.
 
 *-Do check-*
 
     %{
-    "kv1@HP-EliteBook": 761,
-    "kv2@HP-EliteBook": 774,
-    "kv3@HP-EliteBook": 759,
-    "kv4@HP-EliteBook": 706
+    "kv1@localhost": 761,
+    "kv2@localhost": 774,
+    "kv3@localhost": 759,
+    "kv4@localhost": 706
     }
 
     1000
