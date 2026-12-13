@@ -93,7 +93,7 @@ Put came out to an average of 1723.652 microseconds per call.
 
 Get came out to an average of 885.896 microseconds per call.
 
-Repeated tests resulted in similar measurements. Thus, we can conclude that the put operation takes about twice as much time as get. This is the case because put must put the data in $N$ (in our case 3) nodes. Get only has to successfully read out 1 node. Put is performed on the $N$ nodes parallel, therefore, the latency for the nodes is not added. But in the end, the latency is the one of the slowest node. For get, it is the amount of time for the first node. Regarding nodes A,B,C, one could simplify the situation into: latency(put) = max_latency(A,B,C) $\ge$ latency(A) = latency(get). This inequality tells us that put on average takes longer than get.
+Repeated tests resulted in similar measurements. Thus, we can conclude that the put operation on average takes more time as get. This is the case because put must put the data in $N$ (in our case 3) nodes. Get only has to successfully read out 1 node. Put is performed on the $N$ nodes parallel, therefore, the latency for the nodes is not added. But in the end, the latency is the one of the slowest node. For get, it is the amount of time for the first node. Regarding nodes A,B,C, one could simplify the situation into: latency(put) = max_latency(A,B,C) $\ge$ latency(A) = latency(get). This inequality tells us that put on average takes longer than get. We want to remark that the specific time it takes for put and get depends on the device it is running on and also on the number of nodes. More nodes would result in put taking even more time.
 
 We measured the latency with the following code (analougesly for get, the table is cut for the report):
 ````
@@ -143,6 +143,8 @@ Our measurements show that the rebalancing works: all the keys add up to 300 whi
 
 This is only a selection of our measurements - we checked it also for repeatedly adding, purposely removing and crashing nodes and we also always checked how many different keys there were in total and every measurement showed the expected results.
 
+To see how the code for our measurements could be replicated, check the appendix.
+
 ### Known limitations
 ---
 -  In reality, network packets can be dropped, delayed, or duplicated. Additionally, network partitions can isolate nodes from one another. A production-grade system requires mechanisms such as timeouts, retries, and idempotent operations to prevent data inconsistencies caused by duplicate requests.
@@ -156,15 +158,18 @@ This is only a selection of our measurements - we checked it also for repeatedly
 - Entries have no version, so if the reouter sends a put to all replicas in parallel, two clients write k = v1 and k = v2 at the same time, A may receive v1 then v2 while B receives v2 then v1. Nothing ever econciles them.
 
 ---
-### What did we use AI assistants for?
+### Bibliography
+- Information given in the assignment.
+- Information given from the lecture Decentralised Lookup and Storage: DHTs.
+
+#### What did we use AI assistants for?
 - To correctly use :timer.tc() for measuring the put and get latency.
 - To receive indications when we did not know how to further code.
 - To collect information on how one properly operates on VSC (to open multiple bash terminals in order to perform manual tests).
 - To help spot errors in our code.
 - To get a better understanding of the code and the task.
 - Revising the grammar and spelling of the report. 
-- Hints and explanations while implementing the server and rebalancing
-- Reviewing the report for consistency
+- Hints and explanations while implementing the server and rebalancing.
 
 ---
 
@@ -179,6 +184,8 @@ and <br>
 For the demo, the last number can be changed to change the number of nodes.
 
 #### Manual tests:
+We provide here some examples of how one could test the code. These examples include multiple commands and methods that can be replicated in different ways. These manual tests also include the precise instruction on how to run the measurements discussed in this report.
+
 **Open terminals:**
 For manual tests, one can open multiple nodes, a router and a testing terminal.
 
@@ -207,9 +214,12 @@ In a new terminal, start testing:
 This allows us to use Elixir shell code to perform tests. The --no-start prevents the automatic code from starting nodes and router since we already did this manually.
 
 **Test redistribution:**
+We suppose the setup of terminals as above.
 To test the redistribution, we define a function to calculate the number of keys per node, we put keys and then change the number of nodes. We can then use our function to check the distribution of keys after changes on the number of nodes. We also use a command to check how many different keys are left which allows us to verify if keys were lost.
 
-In the following, we provide an example where we work with 100 keys and start with 4 nodes. Of course, we adapted these values and added more repetitions for further testing. Our example provides all the information to perform further testing. We demonstrate the use of the different commands and provide the results for this specific example. We suppose the setup of terminals as above.
+In the following, we provide an example where we work with 100 keys and start with 4 nodes. Of course, we adapted these values and added more repetitions for further testing. Our example provides all the information to perform further testing. We demonstrate the use of the different commands and provide the results for this specific example.
+
+Remark: In our results, we sometimes shorten unimportant outputs with "...".
 
 In the testing terminal: Define the variable r as the router:
 
@@ -227,7 +237,7 @@ Check the distribution and the number of total nodes:
     counts.()
 	KVStore.Client.keys(r) |> elem(1) |> length()
 
-We will reference this check in the testing terminal later on as *check*.
+We will reference this check in the testing terminal later on as *-Do check-*.
 
 Results:
 
@@ -240,6 +250,150 @@ Results:
 
     0
 
+Put 100 key-value pairs in the cluster, called ("k_1", "v_1"), ..., ("k_100, v_100"):
+    
+    for i <- 1..100, do: :ok = KVStore.Client.put(r, "k_#{i}", "v_#{i}")
+
+Result:
+
+    [:ok, ..., :ok]
+
+Check the get command for the first 10 keys:
+
+    for i <- 1..10, do: KVStore.Client.get(r, "k_#{i}")
+
+Result:
+
+    [ok: "v_1", ..., ok: "v_10"]
+
+*-Do check-*
+
+    %{
+    "kv1@HP-EliteBook": 85,
+    "kv2@HP-EliteBook": 74,
+    "kv3@HP-EliteBook": 77,
+    "kv4@HP-EliteBook": 64
+    }
+
+    100
+
+Purpousfully leave fourth node:
+
+    :erpc.call(:"kv4@HP-EliteBook", KVStore.Membership, :leave, [])
+
+Open the fourth node's terminal to end it by typing twice ctrl+c.
+
+*-Do check-*
+
+    %{"kv1@HP-EliteBook": 100, "kv2@HP-EliteBook": 100, "kv3@HP-EliteBook": 100}
+
+    100
+
+Open the fourth node's terminal to add it back:
+
+    KV_HOST=HP-EliteBook ./scripts/server.sh kv4 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+
+Open a new terminal to add a fifth node:
+
+    KV_HOST=HP-EliteBook ./scripts/server.sh kv5 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook,kv5@HP-EliteBook"
+
+*-Do check-*
+
+    %{
+    "kv1@HP-EliteBook": 68,
+    "kv2@HP-EliteBook": 58,
+    "kv3@HP-EliteBook": 65,
+    "kv4@HP-EliteBook": 47,
+    "kv5@HP-EliteBook": 62
+    }
+
+    100
+
+Open the third node's terminal to crash it by entering twice ctrl+c. This ends the third node without purpousfully leaving.
+
+*-Do check-*
+
+    %{
+    "kv1@HP-EliteBook": 82,
+    "kv2@HP-EliteBook": 81,
+    "kv4@HP-EliteBook": 60,
+    "kv5@HP-EliteBook": 77
+    }
+
+    100
+
+In the testing terminal: delete all 100 key-value pairs:
+
+    for i <- 1..100, do: KVStore.Client.delete(r, "k_#{i}")
+
+Result:
+
+    [:ok, ..., :ok]
+
+*-Do check-*
+
+    %{
+    "kv1@HP-EliteBook": 0,
+    "kv2@HP-EliteBook": 0,
+    "kv4@HP-EliteBook": 0,
+    "kv5@HP-EliteBook": 0
+    }
+
+    0
+
+**Test latency:**
+We suppose the setup of terminals as above.
+
+Perform the latency test on *put* by measuring the time of 1000 put operations, adding them up and deviding by 1000. This results in the average latency for one put operation. First measure the time of 1000 put operations:
+
+    put_times =
+        for i <- 1..1000 do
+            {time_us, :ok} = :timer.tc(fn -> KVStore.Client.put(r, "bench_#{i}", "v_#{i}") end)
+            time_us
+        end
+
+Result:
+
+    [3379, 2457, 1740, 1536, 1536, 1433, 1536, 1433, 1433, ...]
+
+Sum the measurements up an devide by 1000 to receive the avarage put latency:
+
+    avg_put = Enum.sum(put_times) / 1000
+
+The result is the avarage put latency in microseconds:
+
+    1634.597
+
+Permorm the latency test on *get* the same way as before with *put*. It is essential that the put latency test above was executed before so that there are the 1000 stored values to read out in this get measurement. Measure the time of 1000 get operations:
+
+    get_times =
+        for i <- 1..1000 do
+            {time_us, {:ok, _}} = :timer.tc(fn -> KVStore.Client.get(r, "bench_#{i}") end)
+            time_us
+        end
+
+Result:
+
+    [3788, 2252, 1228, 2150, 1126, 1331, 1126, 1126, 1126, 1536, 1433, ...]
+
+Sum the measurements up an devide by 1000 to receive the avarage get latency:
+
+    avg_get = Enum.sum(get_times) / 1000
+
+The result is the avarage get latency in microseconds:
+
+    898.147
+
+*-Do check-*
+
+    %{
+    "kv1@HP-EliteBook": 761,
+    "kv2@HP-EliteBook": 774,
+    "kv3@HP-EliteBook": 759,
+    "kv4@HP-EliteBook": 706
+    }
+
+    1000
 
 
 
