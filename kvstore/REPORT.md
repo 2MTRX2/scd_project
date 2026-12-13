@@ -63,13 +63,25 @@ In the case of a graceful departure, the leaving node proactively copies all of 
 
 ### The quiescence assumption
 ---
-...
+Our reconfiguration is only correct under a quiescene assumption. Meaning: clients do not write while a rebalancing is running and only one membership change happens at a time, finishing before the next one. The following example shows why this is necessary:
 
-- **Why do clients not write during cluster changes, but they can read?** <!-- 1.5, 5.9 -->
+Setup: N = 3 with nodes A, B, C. The key k holds v1, and its preference list is [A, B, C]. Node D joins, and the preference list for k becomes [D, A, B]. With our rebalancing rules, the owner of k is the first node of the old list that is still alive in the new membership. In our case it's A. A has to copy k to D and drop it on C.
 
-- What it would take to remove it — worth a paragraph in your report, and a question at the defence????
-    have a joining node copy its share of the data before it is announced as a member, so it is never a replica for data it does not hold; and
-    attach a version to every entry (a per-key counter allocated by the primary, say) so that "write this entry if it is newer than what I have" makes every copy idempotent and out-of-order delivery harmless.
+The interleaving that loses a write:
+1. D is announced, the router's membership now includes D, and every server gets {:membership_changed, old, new}.
+2. A's server starts a rebalance task. Its first line, Server.local_entries(), takes a snapshot of A's data: k = v1.
+3. A client calls put(k, v2). The router already uses the new membership, so it sends the write to [D, A, B]. All of them store v2, and the client gets :ok.
+4. A's task sends its merge([{k, v1}]) to D, built from the snapshot. merge does Map.merge(state.data, Map.new(entries)), so the incoming value overwrites the existing one and D goes back to v1.
+5. A drops k on C.
+
+The result is that D holds v1 while A and B hold v2. A client calling get(k) reads with R = 1 from the first node in the preference list, which is D, so it gets v1 even though v2 was acknowledged. That breaks the guarantee from the replication section that a reader never returns a value older than the acknowledged write. If A and B later fail, the write is lost for good.
+
+Solution:
+One fix would be to copy before announcing. D would first fetch its share of the data from the owners, and only then be announced as a member. The router can't send D a write before D is a member, so step 3 can no longer happen before step 4. D would then never be a replica for data it doesn't hold yet.
+
+- **Why do clients not write during cluster changes, but they can read?** 
+
+Reads don't change any state during a rebalance. As long as no write happens, every replica holds the same value, that way, whichever node answers returns the correct one. If a read reaches a new replica before the merge has arrived, D replies that it wasn't found and the router falls back to the next node in the preference list, which still holds it. Writes are not safe because the rebalance task copies from a snapshot taken at the start of the process, and merge overwrites unconditionally since entries carry no version (as seen in the example above). This breaks the guarantee that every live replica holds the latest acknowledged value. That's why no writes should happen while the cluster is reconfiguring.
 
 
 ### Measurements
@@ -141,7 +153,7 @@ This is only a selection of our measurements - we checked it also for repeatedly
 - Our code stores each key-value pair on $N$ nodes. If all $N$ nodes crash simultanously, the data is lost.
 - There is not automatical implementation that adds new nodes if few are left. Hence, it is possible that there are less than $N$ nodes which means that our security standard of $N$ copies is not met anymore.
 - While the code is created to survive the crash of a node (copy of data is still available), there is no backup solution if the router crashes. In this case, a client could not access the nodes anymore. But the data could be accessed again if a new router is started (we tested it).
-- ...
+- Entries have no version, so if the reouter sends a put to all replicas in parallel, two clients write k = v1 and k = v2 at the same time, A may receive v1 then v2 while B receives v2 then v1. Nothing ever econciles them.
 
 ---
 ### What did we use AI assistants for?
@@ -151,7 +163,8 @@ This is only a selection of our measurements - we checked it also for repeatedly
 - To help spot errors in our code.
 - To get a better understanding of the code and the task.
 - Revising the grammar and spelling of the report. 
-- ...
+- Hints and explanations while implementing the server and rebalancing
+- Reviewing the report for consistency
 
 ---
 
