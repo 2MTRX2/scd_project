@@ -1,58 +1,42 @@
 
-09:56:38.471 [info] starting kvstore node kv4@HP-EliteBook with role server
+10:15:43.731 [info] starting kvstore node kv4@HP-EliteBook with role server
 
-09:56:38.554 [info] storage server ready on kv4@HP-EliteBook
+10:15:43.833 [info] storage server ready on kv4@HP-EliteBook
 
-09:56:38.974 [info] membership started on kv4@HP-EliteBook (server), seeds [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv5@HP-EliteBook"], waiting for []
+10:15:44.204 [info] membership started on kv4@HP-EliteBook (server), seeds [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv5@HP-EliteBook"], waiting for [:"kv3@HP-EliteBook"]
 
-09:56:38.974 [info] node ready; servers=[:"kv4@HP-EliteBook"]
+10:15:44.206 [info] node ready; servers=[:"kv3@HP-EliteBook", :"kv4@HP-EliteBook"]
 
-09:56:38.974 [info] membership changed [] -> [:"kv4@HP-EliteBook"], rebalancing
+10:15:44.206 [info] membership changed [] -> [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook"], rebalancing
 
-09:56:38.998 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+10:15:44.255 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
 
-09:56:39.436 [info] kv2@HP-EliteBook joined; servers=[:"kv2@HP-EliteBook", :"kv4@HP-EliteBook"]
+10:15:44.554 [info] kv5@HP-EliteBook joined; servers=[:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:39.438 [info] membership changed [:"kv4@HP-EliteBook"] -> [:"kv2@HP-EliteBook", :"kv4@HP-EliteBook"], rebalancing
+10:15:44.554 [info] membership changed [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook"] -> [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
 
-09:56:39.438 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+10:15:44.554 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
 
-09:56:39.867 [info] kv1@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook"]
+10:15:45.091 [info] kv1@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:39.867 [info] membership changed [:"kv2@HP-EliteBook", :"kv4@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook"], rebalancing
+10:15:45.091 [info] membership changed [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
 
-09:56:39.867 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+10:15:45.091 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
 
-09:56:40.271 [info] kv5@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
+10:15:45.398 [info] kv2@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:40.271 [info] membership changed [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
+10:15:45.398 [info] membership changed [:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
 
-09:56:40.271 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+10:15:45.398 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
 
-09:56:40.657 [info] kv3@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
+10:15:50.810 [info] kv3@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:40.657 [info] membership changed [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
+10:15:50.810 [info] membership changed [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
 
-09:56:40.657 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+10:15:50.810 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
 
-09:56:47.349 [warning] 'global' at node :"kv4@HP-EliteBook" requested disconnect from node :"kvclient2092@HP-EliteBook" in order to prevent overlapping partitions
+10:15:50.855 [info] kv2@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:47.847 [info] kv2@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
+10:15:50.855 [info] membership changed [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
 
-09:56:47.850 [info] membership changed [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
-
-09:56:47.850 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-09:56:47.878 [info] kv3@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-09:56:47.880 [info] membership changed [:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
-
-09:56:47.880 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-09:56:47.935 [info] kv1@HP-EliteBook went down; servers=[:"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-09:56:47.935 [info] membership changed [:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"] -> [:"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], rebalancing
-
-09:56:47.937 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-09:56:47.952 [warning] 'global' at node :"kv4@HP-EliteBook" requested disconnect from node :"kv5@HP-EliteBook" in order to prevent overlapping partitions
+10:15:50.855 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes

@@ -1,23 +1,19 @@
-[0mWaiting for lock on the build directory (held by process 14908)
+[0mWaiting for lock on the build directory (held by process 24504)
+[0mWaiting for lock on the build directory (held by process 10292)
+[0mWaiting for lock on the build directory (held by process 10336)
 
-09:56:38.872 [info] starting kvstore node router@HP-EliteBook with role router
+10:15:44.715 [info] starting kvstore node router@HP-EliteBook with role router
 
-09:56:39.173 [info] membership started on router@HP-EliteBook (router), seeds [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], waiting for [:"kv4@HP-EliteBook"]
+10:15:44.955 [info] membership started on router@HP-EliteBook (router), seeds [:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"], waiting for [:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:39.173 [info] node ready; servers=[:"kv4@HP-EliteBook"]
+10:15:44.957 [info] node ready; servers=[:"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:39.436 [info] kv2@HP-EliteBook joined; servers=[:"kv2@HP-EliteBook", :"kv4@HP-EliteBook"]
+10:15:45.091 [info] kv1@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:39.867 [info] kv1@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook"]
+10:15:45.398 [info] kv2@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:40.271 [info] kv5@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
+10:15:50.810 [info] kv3@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:40.657 [info] kv3@HP-EliteBook joined; servers=[:"kv1@HP-EliteBook", :"kv2@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
+10:15:50.833 [info] kv2@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
 
-09:56:47.848 [info] kv2@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv3@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-09:56:47.882 [info] kv3@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-09:56:47.935 [info] kv1@HP-EliteBook went down; servers=[:"kv4@HP-EliteBook", :"kv5@HP-EliteBook"]
-
-09:56:47.956 [info] kv5@HP-EliteBook went down; servers=[:"kv4@HP-EliteBook"]
+10:15:50.869 [info] kv5@HP-EliteBook went down; servers=[:"kv1@HP-EliteBook", :"kv4@HP-EliteBook"]

@@ -154,3 +154,80 @@ This is only a selection of our measurements - we checked it also for repeatedly
 - ...
 
 ---
+
+
+### Appendix - how to test the code
+#### Automatic tests:
+The automastic tests already given can be tested via the commands <br>
+    `mix test` <br>
+and <br>
+    `export KV_HOST=HP-EliteBook` <br>
+    `./scripts/demo.sh 5`. <br>
+For the demo, the last number can be changed to change the number of nodes.
+
+#### Manual tests:
+**Open terminals:**
+For manual tests, one can open multiple nodes, a router and a testing terminal.
+
+Open 4 terminals to open 4 nodes:
+
+    KV_HOST=HP-EliteBook ./scripts/server.sh kv1 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+
+    KV_HOST=HP-EliteBook ./scripts/server.sh kv2 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+
+    KV_HOST=HP-EliteBook ./scripts/server.sh kv3 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+
+    KV_HOST=HP-EliteBook ./scripts/server.sh kv4 "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+
+Any number of nodes can be added by opening new terminals and adapting the name after sh to kvN, where N = the key's index. Also the total list of keys must be adapted by adding *,kvN@HP-EliteBook* before the last quotation mark.
+
+In a new terminal, open a router:
+
+    KV_HOST=HP-EliteBook ./scripts/router.sh router "kv1@HP-EliteBook,kv2@HP-EliteBook,kv3@HP-EliteBook,kv4@HP-EliteBook"
+
+The list of nodes must be adapted as before if one wants to us nodes.
+
+In a new terminal, start testing:
+
+    iex --sname test_shell@HP-EliteBook --cookie kvstore -S mix run --no-start
+
+This allows us to use Elixir shell code to perform tests. The --no-start prevents the automatic code from starting nodes and router since we already did this manually.
+
+**Test redistribution:**
+To test the redistribution, we define a function to calculate the number of keys per node, we put keys and then change the number of nodes. We can then use our function to check the distribution of keys after changes on the number of nodes. We also use a command to check how many different keys are left which allows us to verify if keys were lost.
+
+In the following, we provide an example where we work with 100 keys and start with 4 nodes. Of course, we adapted these values and added more repetitions for further testing. Our example provides all the information to perform further testing. We demonstrate the use of the different commands and provide the results for this specific example. We suppose the setup of terminals as above.
+
+In the testing terminal: Define the variable r as the router:
+
+    r = :"router@HP-EliteBook"
+
+Define the function counts that displays the number of keys per node:
+
+    counts = fn ->
+		for n <- KVStore.Client.servers(r), into: %{},
+		do: {n, length(:erpc.call(n, KVStore.Server, :local_keys, []))}
+	end
+
+Check the distribution and the number of total nodes:
+
+    counts.()
+	KVStore.Client.keys(r) |> elem(1) |> length()
+
+We will reference this check in the testing terminal later on as *check*.
+
+Results:
+
+    %{
+    "kv1@HP-EliteBook": 0,
+    "kv2@HP-EliteBook": 0,
+    "kv3@HP-EliteBook": 0,
+    "kv4@HP-EliteBook": 0
+    }
+
+    0
+
+
+
+
+---
