@@ -1,14 +1,20 @@
-[0mWaiting for lock on the build directory (held by process 17152)
-[0mWaiting for lock on the build directory (held by process 19948)
 
-20:35:04.521 [info] starting kvstore node router@localhost with role router
+09:14:19.931 [info] starting kvstore node router@localhost with role router
 
-20:35:04.729 [info] membership started on router@localhost (router), seeds [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost], waiting for [:kv1@localhost, :kv2@localhost, :kv5@localhost]
+09:14:20.122 [info] membership started on router@localhost (router), seeds [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost], waiting for [:kv2@localhost]
 
-20:35:04.729 [info] node ready; servers=[:kv1@localhost, :kv2@localhost, :kv5@localhost]
+09:14:20.204 [info] node ready; servers=[:kv2@localhost]
 
-20:35:04.908 [info] kv3@localhost joined; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv5@localhost]
+09:14:20.258 [info] kv4@localhost joined; servers=[:kv2@localhost, :kv4@localhost]
 
-20:35:05.237 [info] kv4@localhost joined; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
+09:14:20.368 [info] kv5@localhost joined; servers=[:kv2@localhost, :kv4@localhost, :kv5@localhost]
 
-20:35:11.164 [info] kv1@localhost went down; servers=[:kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
+09:14:20.394 [info] kv1@localhost joined; servers=[:kv1@localhost, :kv2@localhost, :kv4@localhost, :kv5@localhost]
+
+09:14:20.465 [info] kv3@localhost joined; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
+
+09:14:28.531 [info] kv5@localhost went down; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost]
+
+09:14:28.533 [info] kv3@localhost went down; servers=[:kv1@localhost, :kv2@localhost, :kv4@localhost]
+
+09:14:28.535 [info] kv2@localhost went down; servers=[:kv1@localhost, :kv4@localhost]

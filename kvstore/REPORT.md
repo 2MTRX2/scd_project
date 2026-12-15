@@ -9,19 +9,19 @@
 | **Date** | December 2026 |
 
 
-## Table of contents
-- Overview of what we did
+## Table of Contents
+- Overview of What We Did
 - Placement
 - Replication
 - Reconfiguration
-- The quiescence assumption
+- The Quiescence Assumption
 - Measurements
-- Known limitations
+- Known Limitations
 - Bibliography
 - Appendix
 
 
-### Overview of what we did
+### Overview of What We Did
 ---
 We implemented a key-value store in Elixir. The aim of our code is to be able to generate distributed nodes and to store data in the form of key-value pairs on these nodes. Clients interact with the store via a router that queries the list of nodes and calculates the preference list so that the data can be found via the keys. The code works dynamically. The number of nodes can change: new nodes can join, old nodes can leave or even crash. Data can be added, modified or deleted. The data is stored securely: this means that every key-value pair is stored on $N$ different nodes. Hence, if a node crashes, the data is not lost because it still exists on $N-1$ different nodes. If new nodes are added or existing ones leave or crash, the data is redistributed between the nodes, called rebalancing. This process assures that there are again $N$ copies of each key-value pair and that each node contains a similar amount of data. In the following, we discuss in more detail the decisions we had to make such as how to redistribute the data while moving as little data as possible.
 
@@ -60,7 +60,7 @@ Whenever the cluster membership changes — either because a new server joins or
 
 Within the system's fault-tolerance boundaries $(N = 3)$ and under normal reconfiguration (assuming a rebalance completes before another failure occurs), the system never loses a key because every entry is replicated across $N$ nodes and the cluster relies on accurate failure detection. As long as fewer than $N$ nodes fail simultaneously, at least one surviving replica is deterministically selected as the new owner to restore the missing copies. Furthermore, because the owner copies (`merge`) data to new replicas before deleting (`drop`) old ones - and gracefully departing nodes hand off all their data (`handoff_all/1`) before announcing their leave — there is never a window in which all copies of a key are deleted before new ones are safely stored.
 
-If a second node dies while the first failure is still being repaired, the ongoing rebalancing task continues running (handling any unreachable targets gracefully via `safe_call/2`), while a new rebalancing task is spawned concurrently to handle the second membership change. Usually, a surviving original replica takes over as the new owner and restores the missing copies. However, there is a subtle race condition if a newly added replica happens to rank higher in the new preference list than the remaining original replicas: if the previous owner crashes before transferring the key-value pair to this newly designated owner, the new owner does not yet hold the entry in its local storage (`local_entries/0`) and therefore cannot forward it — while the remaining original replicas stay passive because they assume the new owner is handling it. The exact same race condition can also occur if two nodes join concurrently before the first transfer completes.
+If a second node dies while the first failure is still being repaired, the ongoing rebalancing task continues running (handling any unreachable targets gracefully via `safe_call/2`), while a new rebalancing task is spawned concurrently to handle the second membership change. Usually, a surviving original replica takes over as the new owner and restores the missing copies. However, there is a subtle race condition if a newly added replica happens to rank higher in the new preference list than the remaining original replicas: if the previous owner crashes before transferring the key-value pair to this newly designated owner, the new owner does not yet hold the entry in its local storage (`local_entries/0`) and therefore cannot forward it — while the remaining original replicas stay passive because they assume the new owner is handling it. 
 
 - **Why does** *Rebalance.run/2* **pick the first alive node of** *old_pref* **as** *owner*, **and why is it guaranteed to exist?** 
 Picking the first alive node in old_pref ensures deterministic coordination without extra network communication: every node computes the exact same preference list and independently agrees on a single owner, preventing duplicate merge and drop messages. This owner is guaranteed to exist under our system's fault-tolerance model: each key is replicated across $N$ nodes (`old_pref`), and the system assumes fewer than $N$ simultaneous failures (at most $N - 1$ nodes can fail at once). Combined with an accurate failure detector — which guarantees that the updated membership list (`new`) contains all surviving nodes — at least one node from old_pref must still be alive in new and hold a valid copy of the data.
@@ -74,11 +74,11 @@ Because a `GenServer` processes messages sequentially one at a time, running the
 - **How does graceful departure work?** <!-- 5.7 -->
 In the case of a graceful departure, the leaving node proactively copies all of its local key-value entries (`handoff_all/1`) to the nodes in the new preference list (computed over the remaining nodes). Only after the data has been transferred is the departure announced to the rest of the cluster, ensuring no data is lost and requests are smoothly routed to the new replicas. Afterward, the usual rebalancing process is triggered across the remaining nodes because membership has changed.
 
-### The quiescence assumption
+### The Quiescence Assumption
 ---
 Our reconfiguration is only correct under a quiescence assumption. This means that clients do not write while rebalancing is running, and only one membership change happens at a time, finishing before the next one begins. The following example shows why this is necessary:
 
-Setup: N = 3 with nodes A, B, C. The key k holds v1, and its preference list is [A, B, C]. Node D joins, and the preference list for k becomes [D, A, B]. With our rebalancing rules, the owner of k is the first node of the old list that is still alive in the new membership. In our case it's A. A has to copy k to D and drop it on C.
+Setup: $N = 3$ with nodes A, B, C. The key k holds v1, and its preference list is [A, B, C]. Node D joins, and the preference list for k becomes [D, A, B]. With our rebalancing rules, the owner of k is the first node of the old list that is still alive in the new membership. In our case it's A. A has to copy k to D and drop it on C.
 
 The interleaving that loses a write:
 1. D is announced, the router's membership now includes D, and every server gets {:membership_changed, old, new}.
@@ -89,8 +89,8 @@ The interleaving that loses a write:
 
 The result is that D holds v1 while A and B hold v2. A client calling get(k) reads with R = 1 from the first node in the preference list, which is D, so it gets v1 even though v2 was acknowledged. That breaks the guarantee from the replication section that a reader never returns a value older than the acknowledged write. If A and B later fail, the write is lost for good.
 
-Solution:
-One fix would be to copy before announcing. D would first fetch its share of the data from the owners, and only then be announced as a member. The router can't send D a write before D is a member, so step 3 can no longer happen before step 4. D would then never be a replica for data it doesn't hold yet.
+**Solution**:
+One fix would be to combine copy-before-announcing with entry versioning. When node D joins, it enters a joining state and first fetches its share of existing data from the current owners (such as A). During this transfer phase, the router already forwards any incoming client writes to D in addition to the active replicas, while still excluding D from read requests. As a result, D might receive both the older snapshot entry from A and the newer write from the router out of order. By attaching a monotonically increasing version counter (or a vector clock) to each entry, D can compare versions and safely discard the stale copy, ensuring no updates are lost before D is officially announced as an active member.
 
 - **Why do clients not write during cluster changes, but they can read?** 
 
@@ -99,7 +99,7 @@ Reads don't change any state during a rebalance. As long as no write happens, ev
 
 ### Measurements
 ---
-#### Measuring put and get latency
+#### Measuring Put and Get Latency
 We created a test function to measure the put and get latency on a cluster. We performed each operation 1000 times and then took the average time per call.
 
 Put came out to an average of 1723.652 microseconds per call.
@@ -122,7 +122,7 @@ iex(test_shell@localhost)15> r = :"router@localhost"
 	1723.652
 ````
 
-#### Measuring key distribution on a running cluster:
+#### Measuring Key Distribution on a Running Cluster:
 We created a cluster with 4 nodes and put 100 keys on them. Then we removed and added nodes and calculated the distributions between the steps via the counts function implemented as in 5.8.
 
 4 nodes:
@@ -158,7 +158,7 @@ This is only a selection of our measurements - we checked it also for repeatedly
 
 To see how the code for our measurements could be replicated, check the appendix.
 
-### Known limitations
+### Known Limitations
 ---
 -  In reality, network packets can be dropped, delayed, or duplicated. Additionally, network partitions can isolate nodes from one another. A production-grade system requires mechanisms such as timeouts, retries, and idempotent operations to prevent data inconsistencies caused by duplicate requests.
 - Over a real network, you cannot tell if a server has actually crashed or is just responding very slowly (for example, due to high CPU load). If the system mistakenly thinks an active server is dead, a split-brain scenario can happen: two different servers both think they are in charge of the same data and accept conflicting updates.
@@ -175,7 +175,7 @@ To see how the code for our measurements could be replicated, check the appendix
 - Information given in the assignment.
 - Information from the lecture Decentralised Lookup and Storage: DHTs.
 
-#### What did we use AI assistants for?
+#### What Did We Use AI Assistants For?
 - To correctly use :timer.tc() for measuring the put and get latency.
 - To receive indications when we did not know how to further code.
 - To collect information on how one properly operates on VSC (to open multiple bash terminals in order to perform manual tests).
@@ -187,8 +187,8 @@ To see how the code for our measurements could be replicated, check the appendix
 ---
 
 
-### Appendix - how to test the code
-#### Automatic tests:
+### Appendix - How to Test the Code
+#### Automatic Tests:
 The automatic tests already given can be tested via the commands <br>
     `mix test` <br>
 and <br>
@@ -196,7 +196,7 @@ and <br>
     `./scripts/demo.sh 5`. <br>
 For the demo, the last number can be changed to change the number of nodes.
 
-#### Manual tests:
+#### Manual Tests:
 We provide here some examples of how one could test the code. These examples include multiple commands and methods that can be replicated in different ways. These manual tests also include the precise instructions on how to run the measurements discussed in this report.
 
 **Open terminals:**

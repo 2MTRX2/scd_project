@@ -1,27 +1,15 @@
-[0mWaiting for lock on the build directory (held by process 17152)
-[0mWaiting for lock on the build directory (held by process 19948)
-[0mWaiting for lock on the build directory (held by process 1328)
+[0mWaiting for lock on the build directory (held by process 10728)
+[0mWaiting for lock on the build directory (held by process 22060)
+[0mWaiting for lock on the build directory (held by process 15288)
 
-20:35:04.870 [info] starting kvstore node kv3@localhost with role server
+09:14:20.448 [info] starting kvstore node kv3@localhost with role server
 
-20:35:04.896 [info] storage server ready on kv3@localhost
+09:14:20.456 [info] storage server ready on kv3@localhost
 
-20:35:04.942 [info] membership started on kv3@localhost (server), seeds [:kv1@localhost, :kv2@localhost, :kv4@localhost, :kv5@localhost], waiting for [:kv1@localhost, :kv2@localhost, :kv5@localhost, :router@localhost]
+09:14:20.485 [info] membership started on kv3@localhost (server), seeds [:kv1@localhost, :kv2@localhost, :kv4@localhost, :kv5@localhost], waiting for [:kv1@localhost, :kv2@localhost, :kv4@localhost, :kv5@localhost, :router@localhost]
 
-20:35:04.942 [info] node ready; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv5@localhost]
+09:14:20.486 [info] node ready; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
 
-20:35:04.942 [info] membership changed [] -> [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv5@localhost], rebalancing
+09:14:20.486 [info] membership changed [] -> [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost], rebalancing
 
-20:35:04.958 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-20:35:05.237 [info] kv4@localhost joined; servers=[:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
-
-20:35:05.237 [info] membership changed [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv5@localhost] -> [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost], rebalancing
-
-20:35:05.237 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
-
-20:35:11.166 [info] kv1@localhost went down; servers=[:kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost]
-
-20:35:11.166 [info] membership changed [:kv1@localhost, :kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost] -> [:kv2@localhost, :kv3@localhost, :kv4@localhost, :kv5@localhost], rebalancing
-
-20:35:11.169 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
+09:14:20.497 [info] rebalance: 0 entries copied to 0 nodes, 0 keys dropped on 0 nodes
